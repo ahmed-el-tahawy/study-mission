@@ -3418,8 +3418,10 @@ window.SEED_CURRICULUM = {
     }[kind];
 
     var legalFoot = '<div class="card" style="margin-top:16px"><b>الجهة المسؤولة</b>' +
-      '<p class="muted small" style="margin:6px 0 0">منصة ستادي ميشن — تنظيم مذاكرة لطلاب الصف الثاني بكالوريا في مصر.' +
-      ' التواصل الرسمي: واتساب الدعم ' + DB.formatPhone(WA_NUMBER) + '، أو من صفحة «اتصل بنا» جوه حسابك.</p>' +
+      '<p class="muted small" style="margin:6px 0 0">منصة ستادي ميشن — تنظيم مذاكرة لطلاب الصف الثاني بكالوريا في مصر.</p>' +
+      '<p class="muted small" style="margin:6px 0 0">البريد الرسمي: ' +
+      '<a class="link" href="mailto:fakar291029@gmail.com" dir="ltr">fakar291029@gmail.com</a>' +
+      ' · واتساب الدعم: ' + DB.formatPhone(WA_NUMBER) + '</p>' +
       '<p class="hint">آخر تحديث للصفحة: ' + fmtDate(DB.today()) + '</p></div>';
     content = content + legalFoot;
     var u = current();
