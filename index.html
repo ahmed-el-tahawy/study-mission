@@ -4825,6 +4825,8 @@ window.SEED_CURRICULUM = {
       '<button class="btn" data-action="nav" data-route="subscribe">فعّل الاشتراك</button></div>';
   }
 
+  function isHardQuiz(q) { return !!q && /^تحدي صعب/.test(String(q.title || '')); }
+
   function viewQuizzes() {
     var u = current();
     var list = DB.quizzes();
