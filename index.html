@@ -1716,7 +1716,7 @@ window.SEED_CURRICULUM = {
       .catch(function () { return { written: 0, total: 0 }; });
   }
   function questionsPage(subjectId, lessonId, kind, search, limit, offset) {
-    return request('/rest/v1/rpc/questions_page', { method: 'POST', body: { p_subject: subjectId, p_lesson: lessonId || null, p_kind: kind || null, p_search: search || null, p_limit: limit || 3, p_offset: offset || 0 } })
+    return request('/rest/v1/rpc/questions_page', { method: 'POST', body: { p_subject: subjectId, p_lesson: lessonId || null, p_kind: kind || null, p_search: search || null, p_limit: limit || 40, p_offset: offset || 0 } })
       .catch(function (e) { return { error: (e && e.message) || 'حصلت مشكلة' }; });
   }
   function revealMcq(questionId) {
@@ -3921,8 +3921,9 @@ window.SEED_CURRICULUM = {
     if (st.data === null) st.done = false;
     if (st.done) return;
     st.loading = true;
-    var offset = (st.data || []).length;
-    DB.questionsPage(st.subject, st.lesson, st.kind, st.search || null, 3, offset).then(function (r) {
+    var loaded = 0;
+    (st.data || []).forEach(function (g) { loaded += (g.mcq || []).length + (g.essay || []).length; });
+    DB.questionsPage(st.subject, st.lesson, st.kind, st.search || null, 40, loaded).then(function (r) {
       st.loading = false;
       if (!r || r.error) { st.err = (r && r.error) || 'حصلت مشكلة'; st.done = true; }
       else {
@@ -3930,7 +3931,9 @@ window.SEED_CURRICULUM = {
         st.data = (st.data || []).concat(groups);
         st.total = r.total_groups || 0;
         st.counts = { mcq: r.total_mcq || 0, essay: r.total_essay || 0 };
-        if (!groups.length || st.data.length >= st.total) st.done = true;
+        var now = 0;
+        st.data.forEach(function (g) { now += (g.mcq || []).length + (g.essay || []).length; });
+        if (!groups.length || now >= (st.counts.mcq + st.counts.essay)) st.done = true;
       }
       if ((location.hash || '').indexOf('#/questions') === 0) viewQuestions();
     });
