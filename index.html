@@ -396,6 +396,9 @@ select.input{appearance:none;background-image:none}
 .lb-row .grow{display:flex;flex-direction:column;min-width:0}
 .lb-row .grow b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-pts{font-size:13px;color:var(--gold-2)}
+.task .tick.quiz{background:rgba(201,168,106,.14);border-color:rgba(201,168,106,.45);color:var(--gold-2);font-weight:800}
+.task .tick.ok{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.32);color:var(--green)}
+.quiz-tag{color:var(--gold-2);border:1px solid rgba(201,168,106,.35);border-radius:999px;padding:1px 7px;font-size:10px;white-space:nowrap}
 
 /* ---------- landing ---------- */
 .lp{max-width:960px;margin:0 auto;padding:0 16px}
@@ -1702,9 +1705,19 @@ window.SEED_CURRICULUM = {
     return tasksOf(userId).filter(function (t) { return t.scheduled_on === date; });
   }
 
+  function quizForLesson(lessonId) {
+    if (!lessonId) return null;
+    return db.quizzes.find(function (q) { return q.published && q.lesson_id === lessonId; }) || null;
+  }
+
   function toggleTask(userId, taskId) {
     var st = db.student_tasks.find(function (t) { return t.id === taskId && t.user_id === userId; });
     if (!st) return null;
+    var pt = db.plan_tasks.find(function (x) { return x.id === st.plan_task_id; });
+    var qz = pt ? quizForLesson(pt.lesson_id) : null;
+    if (qz && st.status !== 'done') {
+      return { error: 'الدرس ده بيتحسب باختباره — دوس على علامة الاستفهام واختبره.', quiz: qz.id };
+    }
     var wasDone = st.status === 'done';
     st.status = wasDone ? 'pending' : 'done';
     st.completed_at = wasDone ? null : nowISO();
@@ -2147,7 +2160,7 @@ window.SEED_CURRICULUM = {
       method: 'POST',
       body: { p_quiz: quizId, p_answers: answers, p_seconds: seconds || 0 }
     }).then(function (res) {
-      return reload(['quiz_attempts', 'profiles', 'points_events']).then(function () { return res; });
+      return reload(['quiz_attempts', 'profiles', 'points_events', 'student_tasks']).then(function () { return res; });
     }).catch(function (e) {
       var m = (e && e.message) || '';
       if (/not_published/.test(m)) return { error: 'الاختبار ده مش متاح دلوقتي.' };
@@ -2194,6 +2207,24 @@ window.SEED_CURRICULUM = {
       return reload(['quiz_questions']).then(function () { return { ok: true }; });
     }).catch(function () { return { error: 'السؤال ما اتضافش. جرّب تاني.' }; });
   }
+  function attemptsOfStudent(userId) {
+    return db.quiz_attempts.filter(function (a) { return a.user_id === userId; })
+      .sort(function (a, b) { return String(a.finished_at) < String(b.finished_at) ? 1 : -1; });
+  }
+
+  function editQuestion(id, prompt, options, correctIndex) {
+    var opts = (options || []).filter(function (o) { return String(o || '').trim().length; });
+    if (!opts.length) return Promise.resolve({ error: 'لازم اختيار واحد على الأقل.' });
+    if (correctIndex >= opts.length) correctIndex = 0;
+    return request('/rest/v1/quiz_questions?id=eq.' + id, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: { prompt_ar: String(prompt || '').trim(), options: opts, correct_index: correctIndex }
+    }).then(function () { return reload(['quiz_questions']); })
+      .then(function () { return { ok: true }; })
+      .catch(function () { return { error: 'السؤال ماتعدلش. جرّب تاني.' }; });
+  }
+
   function deleteQuestion(id) {
     return request('/rest/v1/quiz_questions?id=eq.' + id, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } })
       .then(function () { return reload(['quiz_questions']); })
@@ -2282,7 +2313,8 @@ window.SEED_CURRICULUM = {
     notices: notices, unreadCount: unreadCount, mutedKinds: mutedKinds, ensureNotices: ensureNotices,
     markRead: markRead, markAllRead: markAllRead, setMute: setMute,
     levels: levels, levelOf: levelOf, pointsOf: pointsOf, pointsByKind: pointsByKind, badges: badges,
-    setAlias: setAlias, leaderboard: leaderboard,
+    setAlias: setAlias, leaderboard: leaderboard, quizForLesson: quizForLesson,
+    attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
@@ -2301,7 +2333,7 @@ window.SEED_CURRICULUM = {
 
   var app = document.getElementById('app');
   var ui = { tab: 'login', day: null, authMode: 'login', subjectId: null, adminTab: 'students', receiptData: null,
-    board: null, chals: null, chStd: null, std: {}, freeList: null, freeId: null };
+    board: null, chals: null, chStd: null, std: {}, freeList: null, freeId: null, attId: null, qEdit: null };
   var PRICE = 20;
 
   /* ---------------- helpers ---------------- */
@@ -2787,13 +2819,19 @@ window.SEED_CURRICULUM = {
   function taskRow(t) {
     var done = t.status === 'done';
     var color = t.subject ? t.subject.hue : '#a78bfa';
-    return '<div class="task ' + (done ? 'done' : '') + '">' +
-      '<button class="tick" data-action="toggle" data-id="' + t.id + '" aria-label="تم">✓</button>' +
+    var qz = t.lesson ? DB.quizForLesson(t.lesson.id) : null;
+    var tick = qz
+      ? (done
+          ? '<span class="tick ok" aria-label="خلص بالاختبار">✓</span>'
+          : '<button class="tick quiz" data-action="task-quiz" data-quiz="' + qz.id + '" aria-label="اختبر الدرس">؟</button>')
+      : '<button class="tick" data-action="toggle" data-id="' + t.id + '" aria-label="تم">✓</button>';
+    return '<div class="task ' + (done ? 'done' : '') + '">' + tick +
       '<div class="t-main"><span class="t-title">' + esc(t.lesson ? t.lesson.title : 'مهمة') + '</span>' +
       '<span class="t-meta">' +
       '<span><i class="dot" style="background:' + color + '"></i>' + esc(t.subject ? t.subject.short : '') + '</span>' +
       (t.lesson && t.lesson.page ? '<span>' + esc(t.lesson.page) + '</span>' : '') +
       '<span>' + ar(t.start_time) + ' · ' + ar(t.minutes) + ' د</span>' +
+      (qz && !done ? '<span class="quiz-tag">اختبر الدرس</span>' : '') +
       '</span></div></div>';
   }
 
@@ -2923,7 +2961,15 @@ window.SEED_CURRICULUM = {
         var t = tasks.find(function (x) { return x.lesson && x.lesson.id === l.id; });
         var done = t && t.status === 'done';
         return '<div class="task ' + (done ? 'done' : '') + '">' +
-          (t ? '<button class="tick" data-action="toggle" data-id="' + t.id + '">✓</button>'
+          (t ? (function () {
+            var qz = DB.quizForLesson(l.id);
+            if (qz) {
+              return t.status === 'done'
+                ? '<span class="tick ok" aria-label="خلص بالاختبار">✓</span>'
+                : '<button class="tick quiz" data-action="task-quiz" data-quiz="' + qz.id + '" aria-label="اختبر الدرس">؟</button>';
+            }
+            return '<button class="tick" data-action="toggle" data-id="' + t.id + '">✓</button>';
+          })()
              : '<span class="tick" style="opacity:.25"></span>') +
           '<div class="t-main"><span class="t-title">' + esc(l.title) + '</span>' +
           '<span class="t-meta">' + (l.page ? '<span>' + esc(l.page) + '</span>' : '') +
@@ -3267,10 +3313,24 @@ window.SEED_CURRICULUM = {
       '<div id="students-list">' + list.map(studentRow).join('') + '</div>';
   }
 
+  function studentAttempts(s) {
+    var rows = DB.attemptsOfStudent(s.id);
+    if (!rows.length) return '<p class="muted small">مفيش محاولات لسه.</p>';
+    return '<div class="stack" style="margin-top:6px">' + rows.slice(0, 12).map(function (a) {
+      var q = DB.quizById(a.quiz_id);
+      var need = Math.ceil((a.total || 0) * 0.6);
+      var passed = a.score >= need;
+      return '<div class="list-row"><div class="grow"><b class="small">' + esc(q ? q.title : 'اختبار محذوف') + '</b>' +
+        '<div class="muted tiny">' + (a.finished_at ? fmtShort(String(a.finished_at).slice(0, 10)) : '') + '</div></div>' +
+        '<span class="pill ' + (passed ? 'green' : 'red') + '">' + ar(a.score) + ' من ' + ar(a.total) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
   function studentRow(s) {
     var open = ui.pwId === s.id;
     var granted = (ui.freeList || []).some(function (x) { return x.user_id === s.id; });
     var grantOpen = ui.freeId === s.id;
+    var attOpen = ui.attId === s.id;
     return '<div class="list-row" data-name="' + esc(s.name) + '" data-phone="' + esc(s.phone) + '">' +
       '<div class="avatar" style="width:38px;height:38px">' + esc(initials(s.name)) + '</div>' +
       '<div class="grow"><b>' + esc(s.name) + ' ' + (s.demo ? '<span class="badge-demo">تجريبي</span>' : '') + '</b>' +
@@ -3286,7 +3346,9 @@ window.SEED_CURRICULUM = {
       (granted
         ? '<button class="btn sm danger" data-action="free-toggle" data-id="' + s.id + '">إلغاء الدخول المجاني</button>'
         : '<button class="btn sm ghost" data-action="free-toggle" data-id="' + s.id + '">دخول مجاني</button>') +
+      '<button class="btn sm ghost" data-action="student-attempts" data-id="' + s.id + '">' + (attOpen ? 'إخفاء الاختبارات' : 'الاختبارات') + '</button>' +
       '</div></div>' +
+      (attOpen ? '<div class="card" style="margin-top:8px"><b style="font-size:13px">اختبارات ' + esc(s.name) + '</b>' + studentAttempts(s) + '</div>' : '') +
       (grantOpen
         ? '<div class="card" style="border-color:rgba(201,168,106,.4);margin-top:8px">' +
           '<b style="font-size:13.5px">دخول مجاني لـ <span class="gold">' + esc(s.name) + '</span></b>' +
@@ -3754,10 +3816,15 @@ window.SEED_CURRICULUM = {
     var pct = res.total ? Math.round(res.score / res.total * 100) : 0;
     var byId = {};
     detail.forEach(function (d) { byId[d.q] = d; });
+    var need = res.need || Math.ceil((res.total || 0) * 0.6);
+    var passed = res.passed !== undefined ? res.passed : (res.score >= need);
     var html = '<button class="link" data-action="nav" data-route="quizzes">‹ الاختبارات</button>' +
       '<div class="card center" style="margin-top:10px">' +
-      '<div class="big-num gold">' + ar(res.score) + ' من ' + ar(res.total) + '</div>' +
-      '<p class="muted small" style="margin:4px 0 0">' + ar(pct) + '٪ صح · اتحفظت في سجلك</p></div>' +
+      '<div class="big-num ' + (passed ? 'gold' : '') + '">' + ar(res.score) + ' من ' + ar(res.total) + '</div>' +
+      '<p class="muted small" style="margin:4px 0 0">' + ar(pct) + '٪ صح · النجاح من ' + ar(need) + ' إجابة</p>' +
+      '<p class="small ' + (passed ? 'green' : 'red') + '" style="margin:8px 0 0">' +
+      (passed ? 'نجحت ✓ الدرس اتحسب خلص' : 'لسه مش نجحت — الدرس مش هيتحسب غير لما تنجح. جرّب تاني براحتك.') +
+      '</p></div>' +
       q.questions.map(function (qq, i) {
         var d = byId[qq.id] || {};
         return '<div class="card" style="margin-top:10px"><p class="small" style="margin:0 0 8px"><b>' + ar(i + 1) + '.</b> ' + esc(qq.prompt) + '</p>' +
@@ -3869,21 +3936,32 @@ window.SEED_CURRICULUM = {
       (qs.length ? qs.map(function (qq, i) {
         return '<div class="card" style="margin-top:8px"><div class="row between">' +
           '<b class="small">' + ar(i + 1) + '. ' + esc(qq.prompt) + '</b>' +
-          '<button class="btn sm ghost" data-action="admin-q-del" data-id="' + qq.id + '">حذف</button></div>' +
+          '<div class="row" style="gap:6px">' +
+          '<button class="btn sm ghost" data-action="q-edit" data-id="' + qq.id + '">تعديل</button>' +
+          '<button class="btn sm ghost" data-action="admin-q-del" data-id="' + qq.id + '">حذف</button></div></div>' +
           (qq.options || []).map(function (o, j) {
             return '<div class="small" style="margin:4px 0;color:' + (j === qq.correct_index ? '#4ade80' : 'inherit') + '">' +
               (j === qq.correct_index ? '✓ ' : '· ') + esc(o) + '</div>';
           }).join('') + '</div>';
       }).join('') : '<p class="muted small">مفيش أسئلة. الاختبار مش هينشر غير لما يبقى فيه أسئلة.</p>') +
-      '<h3 style="margin-top:16px">سؤال جديد</h3>' +
-      '<form class="card" data-form="new-question" data-id="' + q.id + '">' +
-      '<label class="field"><span>السؤال</span><input class="input" name="prompt" required></label>' +
-      [0, 1, 2, 3].map(function (i) {
-        return '<label class="field"><span>الاختيار ' + ar(i + 1) + '</span><input class="input" name="opt' + i + '"></label>';
-      }).join('') +
-      '<label class="field"><span>الإجابة الصحيحة</span><select class="input" name="correct">' +
-      [0, 1, 2, 3].map(function (i) { return '<option value="' + i + '">الاختيار ' + ar(i + 1) + '</option>'; }).join('') +
-      '</select></label><button class="btn" type="submit">ضيف السؤال</button></form>' +
+      (function () {
+        var ed = null;
+        if (ui.qEdit) ed = qs.filter(function (x) { return x.id === ui.qEdit; })[0] || null;
+        var eo = (ed && ed.options) || [];
+        return '<h3 style="margin-top:16px">' + (ed ? 'تعديل السؤال' : 'سؤال جديد') + '</h3>' +
+          '<form class="card" data-form="new-question" data-id="' + q.id + '">' +
+          '<label class="field"><span>السؤال</span><input class="input" name="prompt" value="' + esc(ed ? ed.prompt : '') + '" required></label>' +
+          [0, 1, 2, 3].map(function (i) {
+            return '<label class="field"><span>الاختيار ' + ar(i + 1) + '</span><input class="input" name="opt' + i + '" value="' + esc(eo[i] || '') + '"></label>';
+          }).join('') +
+          '<label class="field"><span>الإجابة الصحيحة</span><select class="input" name="correct">' +
+          [0, 1, 2, 3].map(function (i) {
+            return '<option value="' + i + '"' + (ed && ed.correct_index === i ? ' selected' : '') + '>الاختيار ' + ar(i + 1) + '</option>';
+          }).join('') +
+          '</select></label>' +
+          '<div class="row" style="gap:8px"><button class="btn" type="submit">' + (ed ? 'حفظ التعديل' : 'ضيف السؤال') + '</button>' +
+          (ed ? '<button class="btn ghost" type="button" data-action="q-edit-cancel">إلغاء</button>' : '') + '</div></form>';
+      })() +
       '<h3 style="margin-top:16px">نتايج الطلبة</h3>' +
       (perf.length ? '<div class="list">' + perf.map(function (p) {
         return '<div class="list-row"><div class="grow"><b class="small">' + esc(p.student) + '</b>' +
@@ -3934,13 +4012,18 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (a === 'free-cancel') { ui.freeId = null; viewAdmin(); return; }
+    if (a === 'student-attempts') { ui.attId = ui.attId === el.getAttribute('data-id') ? null : el.getAttribute('data-id'); viewAdmin(); return; }
+    if (a === 'q-edit') { ui.qEdit = el.getAttribute('data-id'); viewAdmin(); return; }
+    if (a === 'q-edit-cancel') { ui.qEdit = null; viewAdmin(); return; }
     if (a === 'pw-cancel') { ui.pwId = null; viewAdmin(); return; }
     if (a === 'logout') { DB.logout(); ui.authMode = 'login'; ui.pwId = null; location.hash = '#/login'; return; }
     if (a === 'toggle') {
-      DB.toggleTask(u.id, el.getAttribute('data-id'));
+      var tr = DB.toggleTask(u.id, el.getAttribute('data-id'));
+      if (tr && tr.error) { toast(tr.error); return; }
       route();
       return;
     }
+    if (a === 'task-quiz') { viewQuiz(el.getAttribute('data-quiz')); return; }
     if (a === 'notices-read') { DB.markAllRead().then(function () { viewNotices(); }); return; }
     if (a === 'notice-open') {
       var nid = el.getAttribute('data-id'), lnk = el.getAttribute('data-link');
@@ -4174,9 +4257,16 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (kind === 'new-question') {
-      DB.addQuestion(f.getAttribute('data-id'), fd.get('prompt'),
-        [fd.get('opt0'), fd.get('opt1'), fd.get('opt2'), fd.get('opt3')],
-        parseInt(fd.get('correct'), 10)).then(function (r) {
+      var opts3 = [fd.get('opt0'), fd.get('opt1'), fd.get('opt2'), fd.get('opt3')];
+      var ci3 = parseInt(fd.get('correct'), 10);
+      if (ui.qEdit) {
+        DB.editQuestion(ui.qEdit, fd.get('prompt'), opts3, ci3).then(function (r) {
+          toast(r.error || 'السؤال اتعدل');
+          if (!r.error) { ui.qEdit = null; viewAdmin(); }
+        });
+        return;
+      }
+      DB.addQuestion(f.getAttribute('data-id'), fd.get('prompt'), opts3, ci3).then(function (r) {
         toast(r.error || 'السؤال اتضاف');
         if (!r.error) viewAdmin();
       });
