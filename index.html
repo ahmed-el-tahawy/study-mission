@@ -1682,7 +1682,7 @@ window.SEED_CURRICULUM = {
   }
   function selfTestCount(subjectId, unitId, lessonId) {
     return request('/rest/v1/rpc/self_test_count', { method: 'POST', body: { p_subject: subjectId, p_unit: unitId || null, p_lesson: lessonId || null } })
-      .catch(function () { return { total: 0, hard: 0 }; });
+      .catch(function () { return { total: 0, hard: 0, medium: 0 }; });
   }
   function selfTestDraw(subjectId, unitId, lessonId, count, mode) {
     return request('/rest/v1/rpc/self_test_draw', { method: 'POST', body: { p_subject: subjectId, p_unit: unitId || null, p_lesson: lessonId || null, p_count: count, p_mode: mode || 'mixed' } })
@@ -3978,11 +3978,11 @@ window.SEED_CURRICULUM = {
     if (!st.avail || st.availFor !== [st.subject, st.unit, st.lesson].join('|')) {
       st.availFor = [st.subject, st.unit, st.lesson].join('|');
       DB.selfTestCount(st.subject, st.unit, st.lesson).then(function (c) {
-        st.avail = c || { total: 0, hard: 0 };
+        st.avail = c || { total: 0, hard: 0, medium: 0 };
         if ((location.hash || '').indexOf('#/selftest') === 0) viewSelfTest();
       });
     }
-    var av = st.avail || { total: 0, hard: 0 };
+    var av = st.avail || { total: 0, hard: 0, medium: 0 };
     var counts = [10, 20, 30].map(function (n) {
       var ok = av.total >= n;
       return '<button class="pill ' + (st.count === n ? 'gold' : '') + '" ' + (ok ? '' : 'disabled style="opacity:.4"') +
@@ -3996,12 +3996,14 @@ window.SEED_CURRICULUM = {
       '<label class="field"><span>المادة</span><select class="input" id="st-subject">' + subjOpts + '</select></label>' +
       '<label class="field"><span>الوحدة</span><select class="input" id="st-unit">' + unitOpts + '</select></label>' +
       '<label class="field"><span>الدرس</span><select class="input" id="st-lesson">' + lessonOpts + '</select></label>' +
-      '<p class="muted tiny" style="margin:6px 0 0">متاح في النطاق: <b>' + ar(av.total) + '</b> سؤال · منهم <b>' + ar(av.hard) + '</b> صعب</p>' +
+      '<p class="muted tiny" style="margin:6px 0 0">متاح في النطاق: <b>' + ar(av.total) + '</b> سؤال · منهم <b>' + ar(av.medium || 0) + '</b> متوسط و<b>' + ar(av.hard) + '</b> صعب</p>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' + counts + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' +
       '<button class="pill ' + (st.mode === 'mixed' ? 'gold' : '') + '" data-action="st-mode" data-mode="mixed">مختلط</button>' +
       '<button class="pill ' + (st.mode === 'hard' ? 'gold' : '') + '" ' + (hardOk ? '' : 'disabled style="opacity:.4"') +
-      ' data-action="st-mode" data-mode="hard">صعب بس (' + ar(av.hard) + ')</button></div>' +
+      ' data-action="st-mode" data-mode="hard">صعب بس (' + ar(av.hard) + ')</button>' +
+      '<button class="pill ' + (st.mode === 'medium' ? 'gold' : '') + '" ' + ((av.medium || 0) >= 1 ? '' : 'disabled style="opacity:.4"') +
+      ' data-action="st-mode" data-mode="medium">متوسط بس (' + ar(av.medium || 0) + ')</button></div>' +
       '<button class="btn" data-action="st-start" style="width:100%;margin-top:14px">ابدأ</button></div>');
   }
 
