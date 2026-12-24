@@ -2486,7 +2486,7 @@ window.SEED_CURRICULUM = {
   /* one dated switch: the platform is free for everyone up to this day (Cairo date) */
   /* 31 December is the last day to book a January seat; the paid term starts 1 January */
   function bookingDeadline() { return DB.settings().free_window || null; }
-  function subStartsOn() { var d = bookingDeadline(); return d ? addDays(d, 1) : null; }
+  function subStartsOn() { var d = bookingDeadline(); return d ? DB.addDays(d, 1) : null; }
   function payOpen() { var st = subStartsOn(); return st ? DB.today() >= st : true; }
   function preLaunch() { return !payOpen(); }
   function priceLine2() { var c = DB.settings(); return ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم'; }
