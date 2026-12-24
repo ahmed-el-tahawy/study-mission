@@ -1452,6 +1452,14 @@ window.SEED_CURRICULUM = {
       return Promise.resolve({ error: 'كلمتا السر مش متطابقتين.' });
     }
     if (data.terms === false) return Promise.resolve({ error: 'لازم توافق على الشروط وسياسة الخصوصية.' });
+    if (data.specialty_id) {
+      var okSpec = (DB.subjects || []).some(function (s) { return s.id === data.specialty_id && s.track_id === data.track_id && s.kind === 'specialty'; });
+      if (!okSpec) return Promise.resolve({ error: 'مادة التخصص اللي اخترتها مش من المسار ده. اختار تخصص تاني.' });
+    }
+    if (data.language_id) {
+      var okLang = (DB.subjects || []).some(function (s) { return s.id === data.language_id && s.track_id === data.track_id && s.kind === 'language'; });
+      if (!okLang) return Promise.resolve({ error: 'اللغة اللي اخترتها مش من المسار ده. اختار لغة تانية.' });
+    }
 
     var userId = null;
     return request('/rest/v1/rpc/signup_state', { method: 'POST', body: {} }).catch(function () { return null; })
@@ -1513,6 +1521,9 @@ window.SEED_CURRICULUM = {
       var m = (e && e.message) || '';
       if (/duplicate key|already exists|23505/i.test(m)) { clearSession(); return { error: 'الرقم ده مسجل قبل كده. سجّل دخول.' }; }
       if (/email confirmation/i.test(m)) { clearSession(); return { error: 'الحساب اتعمل بس محتاج تأكيد. كلّم الإدارة.' }; }
+      if (/bad_specialty/i.test(m)) { clearSession(); return { error: 'مادة التخصص مش من المسار اللي اخترته. اختار تخصص تاني.' }; }
+      if (/bad_language/i.test(m)) { clearSession(); return { error: 'اللغة المختارة مش من المسار ده. اختار لغة تانية.' }; }
+      if (/bad_track/i.test(m)) { clearSession(); return { error: 'اختار المسار الدراسي.' }; }
       clearSession();
       return { error: authError(e) };
       });
