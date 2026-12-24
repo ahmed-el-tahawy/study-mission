@@ -3298,6 +3298,8 @@ window.SEED_CURRICULUM = {
         '<label class="field"><span>إنستاباي (اختياري)</span><input class="input" name="instapay" value="' + esc(cfg.instapay) + '" placeholder="username@instapay" dir="ltr"></label>' +
         '<div class="grid-2"><label class="field"><span>السعر (جنيه)</span><input class="input" name="price" value="' + cfg.price + '" inputmode="numeric"></label>' +
         '<label class="field"><span>مدة الاشتراك (يوم)</span><input class="input" name="days" value="' + cfg.days + '" inputmode="numeric"></label></div>' +
+        '<label class="check"><input type="checkbox" name="trial_mode"' + (cfg.trial_mode !== false ? ' checked' : '') + '>' +
+        '<span>شريط «نسخة تجريبية» ظاهر، وصفحة الأسعار بتقول إن الدفع مش مفعّل. اقفله عند الإطلاق.</span></label>' +
         '<button class="btn" type="submit">حفظ</button>' +
         '<p class="hint">الأرقام دي هي اللي بتظهر للطالب في صفحة الدفع. مفيش رقم متظبط لحد ما تكتبه.</p>' +
       '</form>' +
@@ -4137,6 +4139,7 @@ window.SEED_CURRICULUM = {
       DB.setSetting('instapay', String(fd.get('instapay') || '').trim(), u.id);
       DB.setSetting('price', parseInt(fd.get('price'), 10) || 20, u.id);
       DB.setSetting('days', parseInt(fd.get('days'), 10) || 30, u.id);
+      DB.setSetting('trial_mode', !!fd.get('trial_mode'), u.id);
       toast('اتحفظت الإعدادات'); viewAdmin(); return;
     }
   });
