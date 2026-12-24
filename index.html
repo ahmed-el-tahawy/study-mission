@@ -4005,8 +4005,15 @@ window.SEED_CURRICULUM = {
       '<button class="btn" data-action="st-start" style="width:100%;margin-top:14px">ابدأ</button></div>');
   }
 
+  var stTimer = null;
   function renderSelfTestRun() {
     var st = ui.st;
+    if (stTimer) { clearInterval(stTimer); stTimer = null; }
+    stTimer = setInterval(function () {
+      var el = document.getElementById('st-timer');
+      if (!el) { if (stTimer) { clearInterval(stTimer); stTimer = null; } return; }
+      el.textContent = selfTestClock();
+    }, 1000);
     var q = st.run[st.idx];
     if (!q) { finishSelfTest(); return; }
     var picked = st.answers[q.id];
@@ -4033,6 +4040,7 @@ window.SEED_CURRICULUM = {
 
   function finishSelfTest() {
     var st = ui.st;
+    if (stTimer) { clearInterval(stTimer); stTimer = null; }
     var ids = st.run.map(function (q) { return q.id; });
     var answers = st.run.map(function (q) { return { q: q.id, c: (st.answers[q.id] === undefined ? null : st.answers[q.id]) }; });
     DB.selfTestGrade(st.subject, st.unit, st.lesson, ids, answers).then(function (r) {
