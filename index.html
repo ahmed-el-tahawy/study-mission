@@ -2484,25 +2484,19 @@ window.SEED_CURRICULUM = {
 
   function trialOn() { return DB.settings().trial_mode !== false; }
   /* one dated switch: the platform is free for everyone up to this day (Cairo date) */
-  function freeWindow() {
-    var f = DB.settings().free_window;
-    if (!f) return null;
-    var n = new Date();
-    var iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
-    return f >= iso ? f : null;
+  /* 31 December is the last day to book a January seat; the paid term starts 1 January */
+  function bookingDeadline() { return DB.settings().free_window || null; }
+  function subStartsOn() { var d = bookingDeadline(); return d ? addDays(d, 1) : null; }
+  function payOpen() { var st = subStartsOn(); return st ? DB.today() >= st : true; }
+  function preLaunch() { return !payOpen(); }
+  function priceLine2() { var c = DB.settings(); return ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم'; }
+  /* one sentence, used word for word on every page */
+  function storyLine() {
+    var c = DB.settings(), d = bookingDeadline(), st = subStartsOn();
+    return 'احجز مقعدك' + (d ? ' قبل ' + fmtDate(d) : '') + '. الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم' +
+      (st ? ' من ' + fmtDate(st) : '') + '، فودافون كاش، تفعيل يدوي خلال ٢٤ ساعة، من غير تجديد تلقائي.';
   }
-  function freeOrTrial() { var fw = freeWindow(); var c = DB.settings(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم'; }
-  /* payment opens only after the admin's free-until date; collection numbers live inside the account */
-  function payOpen() { return !freeWindow(); }
-  function payStartsOn() { var fw = freeWindow(); return fw ? addDays(fw, 1) : null; }
-  function payLine() {
-    var c = DB.settings();
-    if (freeWindow()) {
-      return 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. ' +
-        'من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.';
-    }
-    return 'الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم، والدفع بفودافون كاش من جوّه حسابك.';
-  }
+  function deadlinePill() { var d = bookingDeadline(); return d && preLaunch() ? 'الحجز لحد ' + fmtShort(d) : priceLine2(); }
   /* the trial strip is off unless the admin turns it on */
   function trialStrip() {
     if (!trialOn()) return '';
@@ -2523,7 +2517,7 @@ window.SEED_CURRICULUM = {
   }
   function priceLine() {
     var c = DB.settings();
-    if (freeWindow()) return 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' · بعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم';
+    if (bookingDeadline() && preLaunch()) return 'الحجز لحد ' + fmtShort(bookingDeadline()) + ' · الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم من ' + fmtShort(subStartsOn());
     return ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم · من غير تجديد تلقائي';
   }
   function janBatchBlock() {
@@ -2564,10 +2558,10 @@ window.SEED_CURRICULUM = {
     var c = DB.settings();
     var items = [
       ['المنصة دي دروس ولا تنظيم مذاكرة؟', 'تنظيم مذاكرة ومهام ومتابعة تقدم، مش بديل عن المدرسة أو الدروس.'],
-      ['بكام الاشتراك؟', (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
+      ['بكام الاشتراك؟', storyLine()],
       ['أدفع إزاي؟', payOpen()
-        ? 'فودافون كاش من جوّه حسابك: بتبعت رقم العملية وصورة التحويل من صفحة الاشتراك، وبنفعّل اشتراكك يدوياً.'
-        : 'مش محتاج تدفع دلوقتي — المنصة مجانية لحد ' + fmtDate(freeWindow()) + '. الدفع بفودافون كاش من جوّه حسابك بعد كده.'],
+        ? 'فودافون كاش من جوّه حسابك: بتبعت رقم العملية وصورة التحويل من صفحة الاشتراك، وبنفعّل اشتراكك يدوياً خلال ٢٤ ساعة.'
+        : 'الدفع بفودافون كاش من جوّه حسابك من ' + fmtDate(subStartsOn()) + '. دلوقتي تقدر تحجز مقعدك من غير أي دفع.'],
       ['فيه خصم تلقائي؟', 'لا، التجديد يدوي كل ' + ar(c.days) + ' يوم.'],
       ['لو عايز أسترد فلوسي؟', 'استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.'],
       ['نسيت كلمة السر أعمل إيه؟', 'دوس «نسيت كلمة السر؟» في صفحة الدخول واطلب إعادة التعيين واتساب.']
@@ -2590,7 +2584,7 @@ window.SEED_CURRICULUM = {
       ['🔔', 'إشعارات تذكير بالمذاكرة', 'إشعار جوه المنصة بمهام النهاردة، وقبل ما اشتراكك يخلص.']
     ];
     var steps = [
-      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. ' + (freeWindow() ? 'مجاني لحد ' + fmtShort(freeWindow()) + '.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.')],
+      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. ' + storyLine()],
       ['استلم مهامك اليومية', 'الخطة بتتظبط على مسارك، وكل يوم تلاقي مهامك مستنياك بمواعيدها.'],
       ['ذاكر واجمع نقاط وتابع تقدمك', 'علّم المهمة لما تخلص، وشوف نقاطك ومستواك وترتيبك في مسارك.']
     ];
@@ -2640,7 +2634,7 @@ window.SEED_CURRICULUM = {
         '<div class="card gold">' +
           '<div class="row between"><div><div class="big-num gold">' + ar(cfg.price) + ' جنيه</div>' +
           '<div class="muted small">كل ' + ar(cfg.days) + ' يوم</div></div>' +
-          '<span class="pill purple">' + freeOrTrial() + '</span></div>' +
+          '<span class="pill purple">' + deadlinePill() + '</span></div>' +
           '<div class="hr"></div>' +
           '<ul class="muted small" style="margin:0;padding-inline-start:18px;line-height:2">' +
           '<li>دفع فودافون كاش</li>' +
@@ -2798,8 +2792,8 @@ window.SEED_CURRICULUM = {
     var c = DB.settings();
     var label, pill, note;
     if (st.active && st.freeWindow) {
-      label = 'مجاني للكل لحد ' + fmtShort(st.sub.ends_on); pill = 'مفتوح للكل';
-      note = 'مش محتاج تحوّل فلوس دلوقتي. بعد ' + fmtDate(st.sub.ends_on) + ' الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.';
+      label = 'اشتراكك بيبدأ ' + fmtShort(subStartsOn()); pill = 'دفعة يناير';
+      note = 'الحجز مفتوح لحد ' + fmtDate(bookingDeadline()) + '. الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم من ' + fmtDate(subStartsOn()) + '، ومش مطلوب منك أي تحويل قبل كده.';
     } else if (st.active) {
       label = 'اشتراكك شغال لحد ' + fmtShort(st.sub.ends_on); pill = 'فاضل ' + ar(st.daysLeft) + ' يوم';
       note = 'بينتهي ' + fmtDate(st.sub.ends_on) + ' ومش بيتجدد تلقائي.';
@@ -2946,7 +2940,7 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<h1>' + (reg ? 'اعمل حسابك في دقيقة' : 'ادخل على حسابك') + '</h1>' +
       '<p class="muted small" style="margin:0 0 14px">' +
-      (reg ? 'افتح حسابك بعد ما تحجز مقعدك في دفعة يناير. ' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
+      (reg ? 'افتح حسابك بعد ما تحجز مقعدك في دفعة يناير. ' + storyLine() : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
       '</p>' +
       '<div class="card">' +
       '<div class="tabs">' +
@@ -3067,8 +3061,8 @@ window.SEED_CURRICULUM = {
       (u.role === 'student' && st.active
         ? '<div class="hr"></div><div class="row between">' +
           (st.freeWindow
-            ? '<span class="muted tiny">مجاني لحد ' + fmtShort(st.sub.ends_on) + '</span>' +
-              '<span class="pill purple">مجاني للكل</span>'
+            ? '<span class="muted tiny">اشتراكك بيبدأ ' + fmtShort(subStartsOn()) + '</span>' +
+              '<span class="pill purple">دفعة يناير</span>'
             : '<span class="muted tiny">' + (st.trial ? 'تجربتك المجانية لحد ' : 'اشتراكك لحد ') + fmtShort(st.sub.ends_on) + '</span>' +
               '<button class="link" data-action="nav" data-route="subscribe">' + (st.trial ? 'اشترك' : 'تجديد') + '</button>') +
           '</div>'
@@ -3141,7 +3135,7 @@ window.SEED_CURRICULUM = {
     var s = DB.snapshot(u.id);
     var msg = st.pending ? 'طلبك تحت المراجعة. أول ما يتقبل، حسابك بيتفتح ' + ar(DB.settings().days) + ' يوم.'
       : st.last && st.last.status === 'rejected' ? 'طلبك اترفض: ' + (st.last.reject_reason || '')
-      : st.trialEnded ? 'خلصت تجربتك المجانية (يومين). فعّل الاشتراك عشان تكمل.'
+      : st.trialEnded ? 'خلصت فترة التجربة (يومين). فعّل الاشتراك عشان تكمل.'
       : 'حسابك جاهز، محتاج تفعيل الاشتراك عشان تبدأ.';
     shell('home',
       '<h1>أهلاً، ' + esc(u.name.split(' ')[0]) + '</h1>' +
@@ -3431,10 +3425,10 @@ window.SEED_CURRICULUM = {
 
     var statusCard = '';
     if (st.active && st.freeWindow) {
-      statusCard = '<div class="card gold"><div class="row between"><b>مجاني لحد ' + fmtShort(st.sub.ends_on) + '</b>' +
-        '<span class="pill purple">مفتوح للكل</span></div>' +
-        '<p class="muted small" style="margin:6px 0 0">كل حاجة في المنصة مفتوحة من غير دفع لحد ' + fmtDate(st.sub.ends_on) +
-        '. بعد كده الاشتراك ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — مش محتاج تعمل أي حاجة دلوقتي ومش محتاج تحوّل فلوس.</p></div>';
+      statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك بيبدأ ' + fmtShort(subStartsOn()) + '</b>' +
+        '<span class="pill purple">دفعة يناير</span></div>' +
+        '<p class="muted small" style="margin:6px 0 0">الحجز مفتوح لحد ' + fmtDate(bookingDeadline()) + '. الاشتراك ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) +
+        ' يوم من ' + fmtDate(subStartsOn()) + ' — مش محتاج تعمل أي حاجة دلوقتي ومش محتاج تحوّل فلوس.</p></div>';
     } else if (st.active && st.trial) {
       statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك شغال</b>' +
         '<span class="pill green">لحد ' + fmtShort(st.sub.ends_on) + '</span></div>' +
@@ -3470,9 +3464,9 @@ window.SEED_CURRICULUM = {
 
     var nums = payOpen() ? (cfg.vodafone_cash || []).filter(Boolean) : [];
     var instr = !payOpen() ? '<div class="card">' +
-      '<b style="font-size:13px">الدفع بفودافون كاش — من ' + fmtDate(payStartsOn()) + '</b>' +
-      '<p class="muted small" style="margin:8px 0 0">مش مطلوب منك أي تحويل دلوقتي. المنصة مجانية لحد ' + fmtDate(freeWindow()) +
-      '، وأرقام التحصيل هتظهر هنا جوّه حسابك من ' + fmtDate(payStartsOn()) + '.</p></div>' : '<div class="card">' +
+      '<b style="font-size:13px">الدفع بفودافون كاش — من ' + fmtDate(subStartsOn()) + '</b>' +
+      '<p class="muted small" style="margin:8px 0 0">مش مطلوب منك أي تحويل دلوقتي. الاشتراك بيبدأ ' + fmtDate(subStartsOn()) +
+      '، وأرقام التحصيل هتظهر هنا جوّه حسابك من ' + fmtDate(subStartsOn()) + '.</p></div>' : '<div class="card">' +
       '<b style="font-size:13px">١. حوّل ' + ar(cfg.price) + ' جنيه على فودافون كاش</b>' +
       '<div class="stack" style="margin-top:10px">' +
       (nums.length ? nums.map(function (n) {
@@ -3498,10 +3492,9 @@ window.SEED_CURRICULUM = {
       '<p class="hint center">مش بيتفعّل أوتوماتيك — الإدارة بتراجع وتحوّل الحساب لـ ٣٠ يوم.</p>' +
       '</form></div>';
 
-    var fwEnd = freeWindow();
-    var warn = fwEnd ? '<div class="pay-warn">' +
+    var warn = preLaunch() ? '<div class="pay-warn">' +
       '<div class="head">⚠ متحوّلش فلوس دلوقتي</div>' +
-      '<p>المنصة مجانية للكل لحد ' + fmtShort(fwEnd) + '، ومش مطلوب منك أي تحويل قبل كده. الدفع بيبدأ بعد كده.</p>' +
+      '<p>الحجز مفتوح لحد ' + fmtShort(bookingDeadline()) + '، والاشتراك بيبدأ ' + fmtDate(subStartsOn()) + '. الدفع بيبدأ من التاريخ ده جوّه حسابك.</p>' +
       '</div>' : '';
 
     var body = statusCard + pay + warn + (st.active ? '' : instr + form) +
@@ -3523,17 +3516,14 @@ window.SEED_CURRICULUM = {
     var titles = { pricing: 'الأسعار', terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' };
     var content = {
       pricing:
-        '<div class="card"><b>السعر</b><p class="muted small">' +
-          (freeWindow()
-            ? 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.'
-            : ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.') +
-          ' مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
+        '<div class="card"><b>السعر والمواعيد</b><p class="muted small">' + esc(storyLine()) + '</p>' +
+          '<p class="muted small" style="margin:8px 0 0">مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
         '<div class="card"><b>دلوقتي إيه المطلوب منك</b><p class="muted small">' +
-          (freeWindow()
-            ? 'كل اللي تعمله إنك تحجز مقعدك في دفعة يناير وتعمل حسابك — من غير أي دفع. الاشتراك بيبدأ من ' + fmtDate(payStartsOn()) + '.'
+          (preLaunch()
+            ? 'احجز مقعدك في دفعة يناير واعمل حسابك — من غير أي دفع. الحجز مفتوح لحد ' + fmtDate(bookingDeadline()) + '، والاشتراك بيبدأ ' + fmtDate(subStartsOn()) + '.'
             : 'احجز مقعدك واعمل حسابك، وبعدها فعّل اشتراكك بفودافون كاش من جوّه حسابك.') + '</p></div>' +
         '<div class="card"><b>إزاي بتدفع</b><p class="muted small">الدفع بفودافون كاش بس. أرقام التحصيل بتظهر جوّه حسابك في صفحة الاشتراك بعد ما تسجل' +
-          (payOpen() ? '.' : '، من ' + fmtDate(payStartsOn()) + '.') +
+          (payOpen() ? '.' : '، من ' + fmtDate(subStartsOn()) + '.') +
           ' مفيش تحويل على أي رقم بره حسابك.</p>' +
           '<p class="hint">مفيش وسيلة دفع غير فودافون كاش.</p></div>' +
         '<div class="card"><b>دفعة يناير</b><p class="muted small">دفعة يناير: ١٠٠ مقعد كحد أقصى من تانية بكالوريا، وفي فبراير هنكبّر العدد.</p>' +
@@ -3546,11 +3536,8 @@ window.SEED_CURRICULUM = {
         '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
         '<div class="card"><b>موافقة ولي الأمر</b><p class="muted small">المنصة للطلاب من سن ١٥ سنة. لو عمرك أقل من ١٨ سنة، لازم ولي أمرك يكون موافق على فتح الحساب والاشتراك، وإنت بتقرّ بده وقت التسجيل. ولي الأمر يقدر يطلب حذف الحساب في أي وقت من واتساب الدعم.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
-        '<div class="card"><b>الفترة المجانية والاشتراك</b><p class="muted small">' +
-          (freeWindow()
-            ? 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومفيش أي مبلغ مستحق قبل التاريخ ده. من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.'
-            : 'الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.') +
-          ' الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
+        '<div class="card"><b>الحجز والاشتراك</b><p class="muted small">' + esc(storyLine()) + '</p>' +
+          '<p class="muted small" style="margin:8px 0 0">الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك. الاسترداد كامل خلال ٤٨ ساعة من التفعيل بشرط إنك تكون خلصت أقل من ٥ دروس.</p></div>' +
         '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
         '<div class="card"><b>الاسترداد</b><p class="muted small">استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.</p></div>' +
         '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس ومواعيدها في الخطة، وأسئلة الاختبارات التدريبية. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
@@ -3819,7 +3806,7 @@ window.SEED_CURRICULUM = {
         '<label class="field"><span>فودافون كاش — رقم ٢</span><input class="input" name="vodafone_2" value="' + esc((cfg.vodafone_cash || [])[1] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
         '<div class="grid-2"><label class="field"><span>السعر (جنيه)</span><input class="input" name="price" value="' + cfg.price + '" inputmode="numeric"></label>' +
         '<label class="field"><span>مدة الاشتراك (يوم)</span><input class="input" name="days" value="' + cfg.days + '" inputmode="numeric"></label></div>' +
-        '<label class="field"><span>مجاني للكل لحد (تاريخ — سيبها فاضية عشان تقفل الفترة المجانية)</span>' +
+        '<label class="field"><span>آخر يوم لحجز مقعد دفعة يناير (الاشتراك يبدأ اليوم اللي بعده — سيبها فاضية لو الحجز مفتوح)</span>' +
         '<input class="input" name="free_window" type="date" value="' + esc(cfg.free_window || '') + '" dir="ltr"></label>' +
         '<label class="check"><input type="checkbox" name="trial_mode"' + (cfg.trial_mode !== false ? ' checked' : '') + '>' +
         '<span>شريط «نسخة تجريبية»: مقفول = مفيش شريط في أي صفحة (الوضع الحالي). مفتوح = شريط بالنص ده في الصفحات العامة وداخل الحساب.</span></label>' +
