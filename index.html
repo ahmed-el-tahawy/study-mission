@@ -1599,6 +1599,8 @@ window.SEED_CURRICULUM = {
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + t }
       }).catch(function () {});
     }
+    /* the public lists come back immediately, so حساب جديد works without a page reload */
+    return loadPublic();
   }
 
   function currentUser() {
@@ -1607,22 +1609,23 @@ window.SEED_CURRICULUM = {
     return db.users.find(function (u) { return u.id === session.user.id; }) || null;
   }
 
+  /* public data a signed-out visitor needs: the sign-up form's track and specialty lists */
+  function loadPublic() {
+    return Promise.all([
+      request('/rest/v1/' + TABLES.tracks).catch(function () { return []; }),
+      request('/rest/v1/' + TABLES.subjects).catch(function () { return []; }),
+      request('/rest/v1/' + TABLES.settings).catch(function () { return []; })
+    ]).then(function (res) {
+      db = normalize({ tracks: res[0] || [], subjects: res[1] || [], settings: res[2] || [] });
+      return db;
+    }).catch(function () { return db; });
+  }
+
   function boot(cb) {
     loadSession();
     db = blank();
     var done = function () { if (cb) cb(); };
-    if (!session) {
-      // signed out: the sign-up form still needs the track list
-      Promise.all([
-        request('/rest/v1/' + TABLES.tracks).catch(function () { return []; }),
-        request('/rest/v1/' + TABLES.subjects).catch(function () { return []; }),
-        request('/rest/v1/' + TABLES.settings).catch(function () { return []; })
-      ]).then(function (res) {
-        db = normalize({ tracks: res[0] || [], subjects: res[1] || [], settings: res[2] || [] });
-        done();
-      }).catch(done);
-      return;
-    }
+    if (!session) { loadPublic().then(done); return; }
     loadAll().then(done).catch(function () { clearSession(); db = blank(); done(); });
   }
 
@@ -2326,7 +2329,7 @@ window.SEED_CURRICULUM = {
   window.DB = {
     boot: boot, reset: reset, save: function () {},
     onData: function (fn) { onData = fn; },
-    login: login, register: register, logout: logout, currentUser: currentUser,
+    login: login, register: register, logout: logout, loadPublic: loadPublic, currentUser: currentUser,
     tracks: tracks, track: track, subjectsOf: subjectsOf, specialtiesOf: specialtiesOf, unitsOf: unitsOf, lessonsOf: lessonsOf,
     snapshot: snapshot, dayTasks: dayTasks, toggleTask: toggleTask, tasksOf: tasksOf,
     students: students, adminStats: adminStats, setStudentStatus: setStudentStatus,
@@ -2755,9 +2758,12 @@ window.SEED_CURRICULUM = {
       '<input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:end" required></label>' +
       (reg
         ? '<label class="field"><span>الاسم</span><input class="input" name="name" placeholder="اسمك زي ما تحب يظهر" required></label>' +
-          '<label class="field"><span>المسار الدراسي</span><select class="input" name="track_id" id="track-pick">' +
-          tracks.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
-          '</select></label>' +
+          (tracks.length
+            ? '<label class="field"><span>المسار الدراسي</span><select class="input" name="track_id" id="track-pick">' +
+              tracks.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
+              '</select></label>'
+            : '<label class="field"><span>المسار الدراسي</span>' +
+              '<div class="input" style="opacity:.7">بنجهّز المسارات…</div></label>') +
           '<label class="field" id="spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="spec-pick"></select></label>'
         : '') +
       '<label class="field"><span>كلمة السر</span>' +
@@ -2770,7 +2776,7 @@ window.SEED_CURRICULUM = {
           '<span>أوافق على ' + legalLink('terms', 'الشروط') + ' و' + legalLink('privacy', 'سياسة الخصوصية') + '</span></label>'
         : '') +
       '<div id="auth-err" class="hint red" style="display:none;margin:0 0 10px"></div>' +
-      '<button class="btn" id="auth-submit" type="submit"' + (reg ? ' disabled' : '') + '>' +
+      '<button class="btn" id="auth-submit" type="submit"' + (reg && !tracks.length ? ' disabled' : '') + '>' +
       (reg ? 'إنشاء الحساب' : 'دخول') + '</button>' +
       '</form>' +
       (!reg ? '<p class="center" style="margin:12px 0 0">' +
@@ -4098,7 +4104,12 @@ window.SEED_CURRICULUM = {
     if (a === 'q-edit') { ui.qEdit = el.getAttribute('data-id'); viewAdmin(); return; }
     if (a === 'q-edit-cancel') { ui.qEdit = null; viewAdmin(); return; }
     if (a === 'pw-cancel') { ui.pwId = null; viewAdmin(); return; }
-    if (a === 'logout') { DB.logout(); ui.authMode = 'login'; ui.pwId = null; location.hash = '#/login'; return; }
+    if (a === 'logout') {
+      ui.authMode = 'login'; ui.pwId = null;
+      location.hash = '#/login'; route();
+      DB.logout().then(function () { route(); });
+      return;
+    }
     if (a === 'toggle') {
       var tr = DB.toggleTask(u.id, el.getAttribute('data-id'));
       if (tr && tr.error) { toast(tr.error); return; }
