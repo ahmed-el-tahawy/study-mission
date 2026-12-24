@@ -2354,6 +2354,7 @@ window.SEED_CURRICULUM = {
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
+    signupState: signupState, waitlistRows: waitlistRows,
     challenges: challenges, challengeProgress: challengeProgress, challengeStandings: challengeStandings,
     createChallenge: createChallenge, setChallengePublished: setChallengePublished, deleteChallenge: deleteChallenge
   };
@@ -2615,6 +2616,9 @@ window.SEED_CURRICULUM = {
       '<button class="btn" type="submit">غيّر كلمة السر</button>' +
       '</form></div>' +
 
+      '<div class="card"><b style="font-size:14px">الخروج من الحساب</b>' +
+      '<p class="muted small" style="margin:6px 0 10px">هترجع لصفحة الهبوط، ومحتاج تدخل تاني بكلمة السر.</p>' +
+      '<button class="btn ghost" data-action="logout" style="width:100%">تسجيل خروج</button></div>' +
       '<div class="card center">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>');
   }
 
@@ -3338,7 +3342,7 @@ window.SEED_CURRICULUM = {
   /* ---------------- admin ---------------- */
   function viewAdmin() {
     var u = current();
-    if (!u || u.role !== 'admin') { location.hash = '#/home'; return; }
+    if (!u || u.role !== 'admin') { toast('لوحة الإدارة للحساب الإداري بس.'); location.hash = '#/home'; return; }
     var tab = ui.adminTab || 'students';
     var head = '<h1>لوحة الإدارة</h1>' +
       '<div class="tabs" style="margin-top:10px">' +
@@ -4227,6 +4231,9 @@ window.SEED_CURRICULUM = {
       var done = function (res) {
         if (btn) { btn.disabled = false; btn.textContent = label; }
         if (!res || res.error) { fail((res && res.error) || 'حصلت مشكلة. جرّب تاني.'); return; }
+        if (btn) { btn.disabled = true; btn.textContent = 'بندخّلك…'; }
+        app.innerHTML = '<div class="card center" style="margin-top:48px"><div style="font-size:24px">⏳</div>' +
+          '<p class="muted small">بندخّلك على حسابك… لحظة واحدة</p></div>';
         location.hash = res.user.role === 'admin' ? '#/admin' : '#/home';
         route();
       };
