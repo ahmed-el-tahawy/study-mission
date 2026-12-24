@@ -1457,7 +1457,7 @@ window.SEED_CURRICULUM = {
             headers: { 'Prefer': 'return=minimal' },
             body: { name: String(data.name).trim(), phone: p, track_id: data.track_id || null }
           }).catch(function () { return null; }).then(function () {
-            return { error: 'العدد اكتمل — أول ' + ar(state.cap) + ' طالب بس في المرحلة الأولى. سجّلنا اسمك ورقمك في قائمة الانتظار، وهنكلّمك أول ما يفتح مكان. مش محتاج تعمل حاجة تانية.' };
+            return { error: 'العدد اكتمل — أول ' + ar(state.cap) + ' مقعد بس في المرحلة الأولى. سجّلنا اسمك ورقمك في قائمة الانتظار، وهنكلّمك أول ما يفتح مكان. مش محتاج تعمل حاجة تانية.' };
           });
         }
         return null;
@@ -3617,11 +3617,11 @@ window.SEED_CURRICULUM = {
     }
     var ss = ui.signupState || { cap: DB.settings().student_cap || 100, taken: 0, left: 0, full: false };
     var wl = ui.waitlist || [];
-    return '<div class="card"><div class="row between"><b style="font-size:14px">سقف المرحلة الأولى</b>' +
+    return '<div class="card"><div class="row between"><b style="font-size:14px">سقف دفعة يناير</b>' +
       '<span class="pill ' + (ss.full ? 'red' : 'green') + '">' + ar(ss.taken) + ' من ' + ar(ss.cap) + '</span></div>' +
       '<p class="muted small" style="margin:6px 0 10px">' + (ss.full
-        ? 'العدد اكتمل — أي حساب جديد بيروح قائمة الانتظار.'
-        : 'فاضل ' + ar(ss.left) + ' مكان. اللي بعدهم بيروح قائمة الانتظار تلقائياً.') + '</p>' +
+        ? 'العدد اكتمل — أي حجز جديد بيروح قائمة الانتظار.'
+        : 'فاضل ' + ar(ss.left) + ' مقعد من الحجوزات المقبولة. أي حجز زيادة بيروح قائمة الانتظار تلقائياً.') + '</p>' +
       '<form data-form="cap"><div class="row" style="gap:8px;align-items:flex-end">' +
       '<label class="field grow" style="margin:0"><span>الحد الأقصى</span>' +
       '<input class="input" name="cap" inputmode="numeric" value="' + ar(ss.cap) + '" dir="ltr"></label>' +
