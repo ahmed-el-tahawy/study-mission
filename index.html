@@ -1285,6 +1285,16 @@ window.SEED_CURRICULUM = {
   function signupState() {
     return request('/rest/v1/rpc/signup_state', { method: 'POST', body: {} }).catch(function () { return null; });
   }
+  function joinWaitlist(data) {
+    var p = validPhone(data.phone);
+    if (!p) return Promise.resolve({ error: 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.' });
+    if (!data.name || String(data.name).trim().length < 3) return Promise.resolve({ error: 'اكتب اسمك (٣ حروف على الأقل).' });
+    return request('/rest/v1/waitlist', {
+      method: 'POST', headers: { 'Prefer': 'return=minimal' },
+      body: { name: String(data.name).trim(), phone: p, track_id: data.track_id || null }
+    }).then(function () { return { ok: true }; })
+      .catch(function () { return { error: 'مقدرناش نسجّل اسمك. جرّب تاني أو كلّمنا واتساب.' }; });
+  }
   function waitlistRows() {
     return request('/rest/v1/waitlist?select=id,name,phone,created_at&order=created_at.desc').catch(function () { return []; });
   }
@@ -1413,7 +1423,7 @@ window.SEED_CURRICULUM = {
           return request('/rest/v1/waitlist', {
             method: 'POST',
             headers: { 'Prefer': 'return=minimal' },
-            body: { name: String(data.name).trim(), phone: p }
+            body: { name: String(data.name).trim(), phone: p, track_id: data.track_id || null }
           }).catch(function () { return null; }).then(function () {
             return { error: 'العدد اكتمل — أول ' + ar(state.cap) + ' طالب بس في المرحلة الأولى. سجّلنا اسمك ورقمك في قائمة الانتظار، وهنكلّمك أول ما يفتح مكان. مش محتاج تعمل حاجة تانية.' };
           });
@@ -1748,6 +1758,9 @@ window.SEED_CURRICULUM = {
     var st = db.student_tasks.find(function (t) { return t.id === taskId && t.user_id === userId; });
     if (!st) return null;
     var pt = db.plan_tasks.find(function (x) { return x.id === st.plan_task_id; });
+    if (pt && pt.scheduled_on && pt.scheduled_on > todayISO() && st.status !== 'done') {
+      return { error: 'المهمة دي لسه ماجاش وقتها — تبدأ يوم ' + fmtShort(pt.scheduled_on) + '.' };
+    }
     var qz = pt ? quizForLesson(pt.lesson_id) : null;
     if (qz && st.status !== 'done') {
       return { error: 'الدرس ده بيتحسب باختباره — دوس على علامة الاستفهام واختبره.', quiz: qz.id };
@@ -2354,7 +2367,7 @@ window.SEED_CURRICULUM = {
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
-    signupState: signupState, waitlistRows: waitlistRows,
+    signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
     challenges: challenges, challengeProgress: challengeProgress, challengeStandings: challengeStandings,
     createChallenge: createChallenge, setChallengePublished: setChallengePublished, deleteChallenge: deleteChallenge
   };
@@ -2454,7 +2467,14 @@ window.SEED_CURRICULUM = {
       '<div class="row" style="gap:8px;flex-wrap:wrap">' +
       '<button class="btn" style="flex:1 1 150px" data-action="auth-go" data-mode="register" id="jan-cta">احجز مقعدك</button>' +
       '<button class="btn ghost sm" data-action="nav" data-route="pricing">التفاصيل</button></div>' +
-      '<p class="hint" id="jan-note">المقاعد بتتحسب من عدد الحسابات المقبولة فعلاً.</p></div>';
+      '<p class="hint" id="jan-note">المقاعد بتتحسب من عدد الحسابات المقبولة فعلاً.</p>' +
+      '<form id="waitlist-form" style="display:none;margin-top:12px">' +
+      '<label class="field"><span>الاسم</span><input class="input" name="name" required></label>' +
+      '<label class="field"><span>رقم الموبايل</span><input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:end" required></label>' +
+      '<label class="field"><span>المسار</span><select class="input" name="track_id">' +
+      DB.tracks().map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
+      '</select></label>' +
+      '<button class="btn" type="submit">سجّل في قائمة انتظار فبراير</button></form></div>';
   }
   function fillJanSeats() {
     var el = document.getElementById('jan-seats');
@@ -2465,7 +2485,9 @@ window.SEED_CURRICULUM = {
       if (st.full) {
         seats.textContent = 'اكتملت دفعة يناير';
         seats.className = 'pill red';
-        if (cta) cta.textContent = 'سجّل في قائمة انتظار فبراير';
+        var f = document.getElementById('waitlist-form');
+        if (f) f.style.display = '';
+        if (cta) cta.style.display = 'none';
         if (note) note.textContent = 'اكتملت دفعة يناير — سجّل في قائمة انتظار فبراير وهنكلمك أول ما يفتح.';
       } else {
         seats.textContent = 'فاضل ' + ar(st.left) + ' مقعد من ' + ar(st.cap);
@@ -2833,7 +2855,8 @@ window.SEED_CURRICULUM = {
         ? '<label class="field"><span>تأكيد كلمة السر</span>' +
           '<input class="input" name="password2" type="password" placeholder="اكتبها تاني" autocomplete="new-password" required></label>' +
           '<label class="check"><input type="checkbox" name="terms" id="terms-check">' +
-          '<span>أوافق على ' + legalLink('terms', 'الشروط') + ' و' + legalLink('privacy', 'سياسة الخصوصية') + '</span></label>'
+          '<span>أوافق على ' + legalLink('terms', 'الشروط') + ' و' + legalLink('privacy', 'سياسة الخصوصية') +
+          '، ولو عمري أقل من ١٨ سنة فولي أمري موافق على فتح الحساب</span></label>'
         : '') +
       '<div id="auth-err" class="hint red" style="display:none;margin:0 0 10px"></div>' +
       '<button class="btn" id="auth-submit" type="submit"' + (reg && !tracks.length ? ' disabled' : '') + '>' +
@@ -2887,6 +2910,7 @@ window.SEED_CURRICULUM = {
       '<div class="muted small">الإنجاز الكلي</div>' +
       '<div class="big-num gold">' + ar(t.done) + ' من ' + ar(t.total) + '</div>' +
       '<div class="muted small">درس خلصت من ' + (s.plan ? esc(s.plan.title.split('—')[0].trim()) : 'الخطة') + '</div>' +
+      (s.todayTasks.length ? '<div class="tiny muted">النهاردة: ' + ar(s.todayTasks.filter(function (x) { return x.status === 'done'; }).length) + ' من ' + ar(s.todayTasks.length) + ' مهمة</div>' : '') +
       '</div></div>' +
       (s.startIn > 0
         ? '<div class="hr"></div><div class="row between"><span class="pill purple">الخطة تبدأ ' + fmtDate(s.plan.starts_on) + '</span>' +
@@ -2933,18 +2957,22 @@ window.SEED_CURRICULUM = {
     var done = t.status === 'done';
     var color = t.subject ? t.subject.hue : '#a78bfa';
     var qz = t.lesson ? DB.quizForLesson(t.lesson.id) : null;
-    var tick = qz
+    var future = !done && t.scheduled_on && t.scheduled_on > DB.today();
+    var tick = future
+      ? '<span class="tick lock" aria-label="لسه ماجاش وقتها">🔒</span>'
+      : qz
       ? (done
           ? '<span class="tick ok" aria-label="خلص بالاختبار">✓</span>'
           : '<button class="tick quiz" data-action="task-quiz" data-quiz="' + qz.id + '" aria-label="اختبر الدرس">؟</button>')
       : '<button class="tick" data-action="toggle" data-id="' + t.id + '" aria-label="تم">✓</button>';
-    return '<div class="task ' + (done ? 'done' : '') + '">' + tick +
+    return '<div class="task ' + (done ? 'done' : '') + (future ? ' locked' : '') + '">' + tick +
       '<div class="t-main"><span class="t-title">' + esc(t.lesson ? t.lesson.title : 'مهمة') + '</span>' +
       '<span class="t-meta">' +
       '<span><i class="dot" style="background:' + color + '"></i>' + esc(t.subject ? t.subject.short : '') + '</span>' +
       (t.lesson && t.lesson.page ? '<span>' + esc(t.lesson.page) + '</span>' : '') +
       '<span>' + ar(t.start_time) + ' · ' + ar(t.minutes) + ' د</span>' +
-      (qz && !done ? '<span class="quiz-tag">اختبر الدرس</span>' : '') +
+      (future ? '<span class="quiz-tag">تبدأ يوم ' + fmtShort(t.scheduled_on) + '</span>'
+        : (qz && !done ? '<span class="quiz-tag">اختبر الدرس</span>' : '')) +
       '</span></div></div>';
   }
 
@@ -3076,6 +3104,9 @@ window.SEED_CURRICULUM = {
         return '<div class="task ' + (done ? 'done' : '') + '">' +
           (t ? (function () {
             var qz = DB.quizForLesson(l.id);
+            if (t.status !== 'done' && t.scheduled_on && t.scheduled_on > DB.today()) {
+              return '<span class="tick lock" aria-label="لسه ماجاش وقتها">🔒</span>';
+            }
             if (qz) {
               return t.status === 'done'
                 ? '<span class="tick ok" aria-label="خلص بالاختبار">✓</span>'
@@ -3345,12 +3376,23 @@ window.SEED_CURRICULUM = {
           ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
         '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل على واتساب الدعم. الإدارة بتراجع التحويل وتفعّل الاشتراك يدوياً خلال ٢٤ ساعة.</p>' +
           '<p class="hint">أرقام فودافون كاش بتظهر جوه حسابك في صفحة الاشتراك بعد ما تسجل، ومفيش وسيلة دفع غيرها.</p></div>' +
+        '<div class="card"><b>حوّل على فودافون كاش</b>' +
+          '<div class="list-row" style="margin-top:8px"><div class="grow"><b dir="ltr" style="text-align:end">01043133649</b>' +
+          '<span>فودافون كاش</span></div>' +
+          '<button class="btn sm soft" data-action="copy" data-value="01043133649">انسخ</button></div>' +
+          '<ul class="muted small" style="margin:10px 0 0;padding-inline-start:18px;line-height:2">' +
+          '<li>١. حوّل ' + ar(cfg.price) + ' جنيه على الرقم اللي فوق من رقمك.</li>' +
+          '<li>٢. خد رقم العملية من رسالة التحويل، وابعتها مع صورة التحويل على واتساب الدعم.</li>' +
+          '<li>٣. التفعيل يدوي خلال ٢٤ ساعة من مراجعة التحويل.</li>' +
+          '</ul>' +
+          '<p class="hint">مفيش وسيلة دفع غير فودافون كاش. وأرقام التحصيل التانية بتظهر جوه حسابك بعد التسجيل.</p></div>' +
         '<div class="card"><b>الدفعة الأولى</b><p class="muted small">دفعة يناير: ١٠٠ طالب كحد أقصى من تانية بكالوريا، وفي فبراير هنكبّر العدد.</p></div>' +
         '<h2 style="font-size:15px;margin:20px 0 10px">أسئلة شائعة</h2>' + faqBlock() +
         '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
         '<p class="hint center">سعر واحد لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>',
       terms:
         '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
+        '<div class="card"><b>موافقة ولي الأمر</b><p class="muted small">المنصة للطلاب من سن ١٥ سنة. لو عمرك أقل من ١٨ سنة، لازم ولي أمرك يكون موافق على فتح الحساب والاشتراك، وإنت بتقرّ بده وقت التسجيل. ولي الأمر يقدر يطلب حذف الحساب في أي وقت من واتساب الدعم.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
         '<div class="card"><b>الاشتراك</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
         '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
@@ -3375,6 +3417,11 @@ window.SEED_CURRICULUM = {
         '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>'
     }[kind];
 
+    var legalFoot = '<div class="card" style="margin-top:16px"><b>الجهة المسؤولة</b>' +
+      '<p class="muted small" style="margin:6px 0 0">منصة ستادي ميشن — تنظيم مذاكرة لطلاب الصف الثاني بكالوريا في مصر.' +
+      ' التواصل الرسمي: واتساب الدعم ' + DB.formatPhone(WA_NUMBER) + '، أو من صفحة «اتصل بنا» جوه حسابك.</p>' +
+      '<p class="hint">آخر تحديث للصفحة: ' + fmtDate(DB.today()) + '</p></div>';
+    content = content + legalFoot;
     var u = current();
     var head = (u
       ? '<button class="link" data-action="back">‹ رجوع</button>'
@@ -3698,7 +3745,9 @@ window.SEED_CURRICULUM = {
       '<form class="row" data-form="alias" style="gap:8px">' +
       '<input class="input" name="alias" maxlength="18" value="' + esc(alias) + '" placeholder="مثلاً: أحمد ط" />' +
       '<button class="btn sm" type="submit">حفظ</button></form>' +
-      '<p class="tiny muted" style="margin:8px 0 0">بيظهر دلوقتي: <b style="color:var(--gold-2)">' + esc(shown) + '</b></p></div>';
+      (u.role === 'student'
+        ? '<p class="tiny muted" style="margin:8px 0 0">بيظهر دلوقتي: <b style="color:var(--gold-2)">' + esc(shown) + '</b></p>'
+        : '<p class="tiny muted" style="margin:8px 0 0">حساب الإدارة مش داخل ترتيب الطلاب.</p>') + '</div>';
 
     var badgeGrid = '<div class="sec"><h2>الشارات</h2><span class="muted tiny">' + ar(openBadges) + ' / ' + ar(bs.length) + '</span></div>' +
       '<div class="badges">' + bs.map(function (b) {
@@ -3841,18 +3890,19 @@ window.SEED_CURRICULUM = {
     var h = (location.hash || '').replace(/^#\/?/, '');
     var parts = h.split('/');
     var u = current();
-    var pub = ['', 'landing', 'login', 'forgot', 'pricing', 'terms', 'privacy', 'refund'];
+    var pub = ['', 'landing', 'login', 'signup', 'forgot', 'pricing', 'terms', 'privacy', 'refund'];
     var isPublic = pub.indexOf(parts[0]) > -1;
 
     if (!u && !isPublic) { location.hash = '#/landing'; return; }
-    if (u && (parts[0] === '' || parts[0] === 'landing' || parts[0] === 'login' || parts[0] === 'forgot')) {
+    if (u && (parts[0] === '' || parts[0] === 'landing' || parts[0] === 'login' || parts[0] === 'signup' || parts[0] === 'forgot')) {
       location.hash = '#/home';
       return;
     }
 
     switch (parts[0]) {
       case '': case 'landing': viewLanding(); break;
-      case 'login': viewAuth(); break;
+      case 'login': ui.authMode = 'login'; viewAuth(); break;
+      case 'signup': ui.authMode = 'register'; viewAuth(); break;
       case 'forgot': viewForgot(); break;
       case 'settings': viewSettings(); break;
       case 'pricing': case 'terms': case 'privacy': case 'refund': legalPage(parts[0]); break;
@@ -4299,6 +4349,16 @@ window.SEED_CURRICULUM = {
           password: pw1, password2: pw2, terms: true
         }).then(done);
       }
+      return;
+    }
+    if (f.id === 'waitlist-form') {
+      var wb = f.querySelector('button[type=submit]');
+      if (wb) { wb.disabled = true; wb.textContent = 'بنسجّل…'; }
+      DB.joinWaitlist({ name: fd.get('name'), phone: fd.get('phone'), track_id: fd.get('track_id') }).then(function (r) {
+        if (wb) { wb.disabled = false; wb.textContent = 'سجّل في قائمة انتظار فبراير'; }
+        if (r && r.error) { toast(r.error); return; }
+        f.innerHTML = '<p class="small" style="margin:0">اتسجلت في قائمة انتظار فبراير ✓ هنكلّمك على رقمك أول ما يفتح مكان.</p>';
+      });
       return;
     }
     if (f.id === 'forgot-form') {
