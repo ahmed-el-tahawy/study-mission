@@ -1715,8 +1715,8 @@ window.SEED_CURRICULUM = {
     return request('/rest/v1/rpc/essay_counts', { method: 'POST', body: { p_lesson: lessonId } })
       .catch(function () { return { written: 0, total: 0 }; });
   }
-  function questionsPage(subjectId, lessonId, kind, search) {
-    return request('/rest/v1/rpc/questions_page', { method: 'POST', body: { p_subject: subjectId, p_lesson: lessonId || null, p_kind: kind || null, p_search: search || null } })
+  function questionsPage(subjectId, lessonId, kind, search, limit, offset) {
+    return request('/rest/v1/rpc/questions_page', { method: 'POST', body: { p_subject: subjectId, p_lesson: lessonId || null, p_kind: kind || null, p_search: search || null, p_limit: limit || 3, p_offset: offset || 0 } })
       .catch(function (e) { return { error: (e && e.message) || 'حصلت مشكلة' }; });
   }
   function revealMcq(questionId) {
@@ -2254,7 +2254,12 @@ window.SEED_CURRICULUM = {
   function userById(id) { return db.users.find(function (u) { return u.id === id; }); }
 
   /* ---------------- subscription & manual payments ---------------- */
-  function settings() { return db.settings; }
+  function settings() {
+    var def = { price: 20, days: 30, vodafone_cash: [], trial_mode: false, free_window: null, student_cap: 100 };
+    var s = db.settings || {};
+    for (var k in def) { if (s[k] === undefined) s[k] = def[k]; }
+    return s;
+  }
   function formatPhone(p) {
     var s = String(p || '').replace(/[^\d]/g, '').replace(/^20/, '0');
     if (s.length === 11) return s.slice(0, 4) + ' ' + s.slice(4, 7) + ' ' + s.slice(7);
@@ -2628,9 +2633,14 @@ window.SEED_CURRICULUM = {
   }
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  function d(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
-  function fmtDate(iso) { var x = d(iso); return DAYS[x.getDay()] + ' ' + ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
-  function fmtShort(iso) { var x = d(iso); return ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
+  function d(iso) {
+    if (!iso) return null;
+    var p = String(iso).slice(0, 10).split('-').map(Number);
+    if (!p.length || !p[0]) return null;
+    return new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+  }
+  function fmtDate(iso) { var x = d(iso); if (!x) return '—'; return DAYS[x.getDay()] + ' ' + ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
+  function fmtShort(iso) { var x = d(iso); if (!x) return '—'; return ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
   /* full stamp: weekday + day + month + year + hour:minute, always in Egypt time */
   function fmtStamp(ts) {
     if (!ts) return '';
@@ -3119,8 +3129,16 @@ window.SEED_CURRICULUM = {
   }
 
   /* ---------------- forum ---------------- */
+  /* the forum offers the student's own subjects, the same scope the rest of the site uses */
+  function forumSubjects() {
+    var me = current();
+    if (!me || me.role !== 'student') return DB.subjects();
+    var tr = (DB.snapshot(me.id) || {}).track || {};
+    return DB.subjectsOf(tr.id);
+  }
+
   function forumSubjOptions(sel) {
-    return '<option value="">كل المواد</option>' + DB.subjects().map(function (x) {
+    return '<option value="">كل المواد</option>' + forumSubjects().map(function (x) {
       return '<option value="' + x.id + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     }).join('');
   }
@@ -3148,7 +3166,7 @@ window.SEED_CURRICULUM = {
       : '<button class="btn" data-action="forum-new-toggle" style="width:100%;margin-bottom:12px">اكتب موضوع جديد</button>';
     var chips = '<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0 4px">' +
       '<button class="pill ' + (st.subj ? '' : 'gold') + '" data-action="forum-subj" data-id="">الكل</button>' +
-      DB.subjects().map(function (x) {
+      forumSubjects().map(function (x) {
         return '<button class="pill ' + (st.subj === x.id ? 'gold' : '') + '" data-action="forum-subj" data-id="' + x.id + '">' + esc(x.name) + '</button>';
       }).join('') + '</div>';
     var list = rows === null ? '<div class="card center"><div class="muted small">بنجيب المواضيع…</div></div>'
@@ -3343,7 +3361,7 @@ window.SEED_CURRICULUM = {
     var st = DB.subscriptionState(u.id);
     var c = DB.settings();
     var label, pill, note;
-    if (st.active && st.freeWindow) {
+    if (st.active && st.freeWindow && subStartsOn()) {
       label = 'اشتراكك بيبدأ ' + fmtShort(subStartsOn()); pill = 'دفعة يناير';
       note = 'الحجز مفتوح لحد ' + fmtDate(bookingDeadline()) + '. الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم من ' + fmtDate(subStartsOn()) + '، ومش مطلوب منك أي تحويل قبل كده.';
     } else if (st.active) {
@@ -3847,8 +3865,8 @@ window.SEED_CURRICULUM = {
     var answered = list.filter(function (x) { return x.answered; }).length;
     var head = '<div class="sec"><h2>أسئلة مقالية</h2><span class="muted tiny">كتبت ' + ar(answered) + ' من ' + ar(list.length) + '</span></div>';
     if (!list.length) return head + '<div class="card"><div class="empty">مفيش أسئلة مقالية على الدرس ده لسه.</div></div>';
-    return head + list.map(function (q) {
-      return '<div class="card tight" style="margin-top:10px"><b class="small">' + ar(q.position) + '. ' + esc(q.prompt) + '</b>' +
+    return head + list.map(function (q, i) {
+      return '<div class="card tight" style="margin-top:10px"><b class="small">' + ar(i + 1) + '. ' + esc(q.prompt) + '</b>' +
         '<form id="essay-form" data-id="' + esc(q.id) + '" style="margin-top:8px">' +
         '<textarea class="input" name="answer" rows="4" placeholder="اكتب إجابتك هنا">' + esc(q.my_answer || '') + '</textarea>' +
         '<button class="btn sm" type="submit" style="margin-top:8px">' + (q.answered ? 'حدّث إجابتك' : 'سلّم إجابتك') + '</button></form>' +
@@ -3894,12 +3912,38 @@ window.SEED_CURRICULUM = {
       essayBlock(id, st.essays || []));
   }
 
+  /* the questions page reads one batch of lessons at a time so a big subject opens fast */
+  function qpKey(st) { return [st.subject || '', st.lesson || '', st.kind || '', st.search || ''].join('|'); }
+
+  function loadMoreQuestions() {
+    var st = ui.qp;
+    if (!st || st.loading) return;
+    if (st.data === null) st.done = false;
+    if (st.done) return;
+    st.loading = true;
+    var offset = (st.data || []).length;
+    DB.questionsPage(st.subject, st.lesson, st.kind, st.search || null, 3, offset).then(function (r) {
+      st.loading = false;
+      if (!r || r.error) { st.err = (r && r.error) || 'حصلت مشكلة'; st.done = true; }
+      else {
+        var groups = r.groups || [];
+        st.data = (st.data || []).concat(groups);
+        st.total = r.total_groups || 0;
+        st.counts = { mcq: r.total_mcq || 0, essay: r.total_essay || 0 };
+        if (!groups.length || st.data.length >= st.total) st.done = true;
+      }
+      if ((location.hash || '').indexOf('#/questions') === 0) viewQuestions();
+    });
+  }
+
   function viewQuestions() {
     var u = current();
     if (!u) { location.hash = '#/login'; return; }
     var subs = DB.subjectsOf((DB.snapshot(u.id).track || {}).id);
-    var st = ui.qp || (ui.qp = { subject: null, lesson: null, kind: null, search: '', data: null, at: 0, revealed: {}, essays: {} });
+    var st = ui.qp || (ui.qp = { subject: null, lesson: null, kind: null, search: '', data: null, total: null, counts: null, done: false, loading: false, revealed: {}, essays: {} });
     if (!st.subject && subs.length) st.subject = subs[0].id;
+    var key = qpKey(st);
+    if (st.key !== key) { st.key = key; st.data = null; st.total = null; st.counts = null; st.done = false; st.err = null; }
     var subjOpts = subs.map(function (x) {
       return '<option value="' + x.id + '"' + (st.subject === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     }).join('');
@@ -3908,16 +3952,9 @@ window.SEED_CURRICULUM = {
         return '<option value="' + l.id + '"' + (st.lesson === l.id ? ' selected' : '') + '>' + esc(l.title) + '</option>';
       }).join('');
     }).join('');
-    if (!st.at || Date.now() - st.at > 6000) {
-      st.at = Date.now();
-      DB.questionsPage(st.subject, st.lesson, st.kind, st.search || null).then(function (rows) {
-        st.data = rows && rows.error ? [] : (rows || []);
-        if ((location.hash || '').indexOf('#/questions') === 0) viewQuestions();
-      });
-    }
+    if (st.data === null && !st.loading) loadMoreQuestions();
     var data = st.data;
-    var totalMcq = 0, totalEssay = 0;
-    (data || []).forEach(function (g) { totalMcq += (g.mcq || []).length; totalEssay += (g.essay || []).length; });
+    var totalMcq = st.counts ? st.counts.mcq : 0, totalEssay = st.counts ? st.counts.essay : 0;
     var chips = [['', 'الكل'], ['mcq', 'الاختيار من متعدد'], ['essay', 'المقالية بس']].map(function (k) {
       return '<button class="pill ' + ((st.kind || '') === k[0] ? 'gold' : '') + '" data-action="qp-kind" data-kind="' + k[0] + '">' + k[1] + '</button>';
     }).join('');
@@ -3951,6 +3988,9 @@ window.SEED_CURRICULUM = {
           return '<div class="sec"><h2>' + esc(g.lesson) + '</h2><span class="muted tiny">' +
             ar((g.mcq || []).length) + ' اختيار · ' + ar((g.essay || []).length) + ' مقالي</span></div>' + mcq + essays;
         }).join('') : '<div class="card"><div class="empty">مفيش أسئلة في الاختيار ده.</div></div>');
+    var more = '';
+    if (data && !st.done) more = '<button class="btn ghost" data-action="qp-more" style="width:100%;margin-top:14px">' + (st.loading ? 'بنجيب…' : 'شوف المزيد') + '</button>';
+    else if (data && data.length && st.done) more = '<p class="muted tiny center" style="margin:14px 0 0">خلصت أسئلة المادة دي.</p>';
     shell('questions',
       '<h1>الأسئلة</h1>' +
       '<p class="muted small" style="margin:0 0 10px">كل أسئلة المادة مرتبة بالدروس. جرّب نفسك الأول، وبعدين افتح الإجابة.</p>' +
@@ -3960,8 +4000,9 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' + chips + '</div>' +
       '<form id="qp-search" style="margin-top:10px"><input class="input" name="q" placeholder="دوّر في نص السؤال" value="' + esc(st.search || '') + '"></form>' +
-      '<p class="muted tiny" style="margin:8px 0 0">' + ar(totalMcq) + ' سؤال اختيار · ' + ar(totalEssay) + ' سؤال مقالي</p></div>' +
-      body);
+      '<p class="muted tiny" style="margin:8px 0 0">' + ar(totalMcq) + ' سؤال اختيار · ' + ar(totalEssay) + ' سؤال مقالي في المادة — بتظهر ' + ar((data || []).length) + ' من ' + ar(st.total || 0) + ' درس</p></div>' +
+      (st.err ? '<div class="card"><div class="empty">' + esc(st.err) + '</div></div>' : '') +
+      body + more);
   }
 
   /* ---------------- self test ---------------- */
@@ -4244,7 +4285,7 @@ window.SEED_CURRICULUM = {
     var cfg = DB.settings();
 
     var statusCard = '';
-    if (st.active && st.freeWindow) {
+    if (st.active && st.freeWindow && subStartsOn()) {
       statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك بيبدأ ' + fmtShort(subStartsOn()) + '</b>' +
         '<span class="pill purple">دفعة يناير</span></div>' +
         '<p class="muted small" style="margin:6px 0 0">الحجز مفتوح لحد ' + fmtDate(bookingDeadline()) + '. الاشتراك ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) +
@@ -5418,6 +5459,7 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (a === 'qp-kind') { ui.qp.kind = el.getAttribute('data-kind') || null; ui.qp.at = 0; ui.qp.data = null; viewQuestions(); return; }
+    if (a === 'qp-more') { loadMoreQuestions(); return; }
     if (a === 'reveal-mcq') {
       var qid = el.getAttribute('data-id');
       DB.revealMcq(qid).then(function (r) {
