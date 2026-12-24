@@ -2516,9 +2516,7 @@ window.SEED_CURRICULUM = {
       if (st.full) {
         seats.textContent = 'اكتملت دفعة يناير';
         seats.className = 'pill red';
-        var f = document.getElementById('waitlist-form');
-        if (f) f.style.display = '';
-        if (cta) cta.style.display = 'none';
+        if (cta) cta.textContent = 'سجّل في قائمة انتظار فبراير';
         if (note) note.textContent = 'اكتملت دفعة يناير — سجّل في قائمة انتظار فبراير وهنكلمك أول ما يفتح.';
       } else {
         seats.textContent = 'فاضل ' + ar(st.left) + ' مقعد من ' + ar(st.cap);
