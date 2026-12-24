@@ -2430,6 +2430,22 @@ window.SEED_CURRICULUM = {
   function d(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
   function fmtDate(iso) { var x = d(iso); return DAYS[x.getDay()] + ' ' + ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
   function fmtShort(iso) { var x = d(iso); return ar(x.getDate()) + ' ' + MONTHS[x.getMonth()]; }
+  /* full stamp: weekday + day + month + year + hour:minute, always in Egypt time */
+  function fmtStamp(ts) {
+    if (!ts) return '';
+    var dt = new Date(String(ts));
+    if (isNaN(dt.getTime())) return '';
+    var p = {};
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt).forEach(function (x) { p[x.type] = x.value; });
+    } catch (e) { return ''; }
+    var day = +p.day, mon = +p.month, yr = +p.year, hh = +p.hour, mm = +p.minute;
+    if (!day || !mon) return '';
+    var wd = new Date(Date.UTC(yr, mon - 1, day)).getUTCDay();
+    var h12 = hh % 12; if (h12 === 0) h12 = 12;
+    var suffix = hh < 12 ? 'ص' : 'م';
+    return DAYS[wd] + ' ' + ar(day) + ' ' + MONTHS[mon - 1] + ' ' + ar(yr) + ' · ' + ar(h12) + ':' + ar(mm < 10 ? '0' + mm : mm) + ' ' + suffix;
+  }
   function weekday(iso) { return DAYS[d(iso).getDay()]; }
   function toast(msg) {
     var t = document.getElementById('toast');
@@ -2635,13 +2651,16 @@ window.SEED_CURRICULUM = {
     var res = ui.bookResult;
     var body;
     if (res) {
+      var stamp = res.created_at ? '<p class="muted small" style="margin:6px 0 0">وقت الحجز: ' + esc(fmtStamp(res.created_at)) + '</p>' : '';
       var line = res.status === 'accepted'
         ? '<b class="gold" style="font-size:18px">حجزك اتسجل ✓</b>' +
           '<p class="small" style="margin:8px 0 0">رقمك في طابور دفعة يناير: <b class="gold">' + ar(res.queue_no) + '</b></p>' +
+          stamp +
           '<p class="muted small" style="margin:6px 0 0">هنكلّمك على رقمك قبل ١ يناير بخطوات فتح الحساب. مش محتاج تعمل حاجة تانية دلوقتي.</p>'
         : res.status === 'waitlist'
         ? '<b style="font-size:17px">دفعة يناير اكتملت</b>' +
           '<p class="small" style="margin:8px 0 0">سجّلنا اسمك في قائمة انتظار فبراير — رقمك: <b class="gold">' + ar(res.queue_no) + '</b></p>' +
+          stamp +
           '<p class="muted small" style="margin:6px 0 0">هنكلّمك أول ما يفتح مكان في فبراير.</p>'
         : '<b style="font-size:17px">حجزك اتشال</b>' +
           '<p class="muted small" style="margin:8px 0 0">مش هنقدر نفتحلك حساب في دفعة يناير. كلّمنا واتساب لو ده مش صح.</p>';
@@ -3555,7 +3574,7 @@ window.SEED_CURRICULUM = {
               '<b class="small">' + ar(p.queue_no) + '. ' + esc(p.name) + '</b>' +
               '<span class="muted tiny" dir="ltr">' + esc(DB.formatPhone(p.phone)) + '</span>' +
               '<span class="muted tiny">' + esc(tracks[p.track_id] || 'من غير مسار') + ' · ' +
-              (p.created_at ? fmtShort(String(p.created_at).slice(0, 10)) : '') + '</span>' +
+              (p.created_at ? fmtStamp(p.created_at) : '') + '</span>' +
               (p.status === 'waitlist' ? ' <span class="pill gold">انتظار فبراير</span>' : '') +
               '</div>' +
               '<button class="btn sm ghost" data-action="admin-prereg-remove" data-id="' + p.id + '">شيل</button></div>';
