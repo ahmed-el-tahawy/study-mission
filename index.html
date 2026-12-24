@@ -1849,6 +1849,7 @@ window.SEED_CURRICULUM = {
       if (s.kind === 'shared') return true;
       if (s.track_id !== trackId) return false;
       var lang = pr ? pr.language_id : null;
+      if (student && s.kind === 'language') return !!(lang && s.id === lang);
       if (student && spec && s.id !== spec && s.id !== lang && s.kind !== 'language') return false;
       return true;
     }).sort(function (a, b) { return a.sort - b.sort; });
