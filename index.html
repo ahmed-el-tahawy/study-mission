@@ -7,8 +7,14 @@
 <title>ستادي ميشن — تنظيم مذاكرة لطلاب تانية بكالوريا</title>
 <meta name="description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، نقاط ولوحة صدارة. ابدأ مجاناً من غير دفع." />
 <link rel="canonical" href="https://ahmed-el-tahawy.github.io/study-mission/" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0714'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23c9a86a' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23a78bfa'/%3E%3C/svg%3E" />
-<link rel="apple-touch-icon" href="https://ahmed-el-tahawy.github.io/study-mission/og.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="STUDY MISSION" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="STUDY MISSION" />
 <meta property="og:locale" content="ar_EG" />
@@ -4418,6 +4424,30 @@ window.SEED_CURRICULUM = {
   DB.boot(function () { route(); if (focusRunning()) focusLoop(); if (current()) DB.ensureNotices().then(function () { if (location.hash.indexOf('notifications') > -1) viewNotices(); }); });
 })();
 
+</script>
+<script>
+/* app shell service worker: installable, offline shell, never caches API traffic */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      reg.update();
+      reg.addEventListener('updatefound', function () {
+        var sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', function () {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) window.__smUpdateReady = true;
+        });
+      });
+    }).catch(function () {});
+  });
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloaded) return;
+    reloaded = true;
+    if (window.__smUpdateReady) location.reload();
+  });
+})();
 </script>
 </body>
 </html>
