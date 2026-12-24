@@ -1285,6 +1285,32 @@ window.SEED_CURRICULUM = {
   function signupState() {
     return request('/rest/v1/rpc/signup_state', { method: 'POST', body: {} }).catch(function () { return null; });
   }
+  function preregister(data) {
+    return request('/rest/v1/rpc/preregister', {
+      method: 'POST', body: { p_name: String(data.name || '').trim(), p_phone: normPhone(data.phone), p_track: data.track_id || null }
+    }).then(function (r) { return r || {}; })
+      .catch(function (e) {
+        var m = (e && e.message) || '';
+        if (/bad_phone/.test(m)) return { error: 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.' };
+        if (/bad_name/.test(m)) return { error: 'اكتب اسمك (٣ حروف على الأقل).' };
+        if (/bad_track/.test(m)) return { error: 'اختار المسار الدراسي.' };
+        return { error: 'مقدرناش نسجّل حجزك. جرّب تاني أو كلّمنا واتساب.' };
+      });
+  }
+  function preregState() {
+    return request('/rest/v1/rpc/prereg_state', { method: 'POST', body: {} })
+      .catch(function () { return null; });
+  }
+  function preregList() {
+    return request('/rest/v1/rpc/admin_prereg_list', { method: 'POST', body: {} })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; })
+      .catch(function () { return []; });
+  }
+  function preregRemove(id) {
+    return request('/rest/v1/rpc/admin_prereg_remove', { method: 'POST', body: { p_id: id } })
+      .then(function (r) { return r || { ok: true }; })
+      .catch(function () { return { error: 'ماتشالش. جرّب تاني.' }; });
+  }
   function joinWaitlist(data) {
     var p = validPhone(data.phone);
     if (!p) return Promise.resolve({ error: 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.' });
@@ -1363,6 +1389,10 @@ window.SEED_CURRICULUM = {
   /* ---------------- auth ---------------- */
   function authError(e) {
     var m = (e && e.message) || '';
+    if (/STUDY_MISSION_NO_PREREG/i.test(m)) return 'الرقم ده مش متسجل في دفعة يناير. احجز مقعدك الأول من صفحة «احجز مقعدك»، وبعدها اعمل حسابك.';
+    if (/STUDY_MISSION_WAITLIST/i.test(m)) return 'رقمك في قائمة انتظار فبراير. هنكلّمك أول ما يفتح مكان — مش محتاج تعمل حاجة تانية.';
+    if (/STUDY_MISSION_REMOVED/i.test(m)) return 'حجزك المسبق اتشال، فمش هينفع تفتح حساب دلوقتي. كلّمنا واتساب لو ده مش صح.';
+    if (/STUDY_MISSION_FULL/i.test(m)) return 'دفعة يناير اكتملت. سجّل في قائمة انتظار فبراير وهنكلّمك أول ما يفتح مكان.';
     if (/invalid login credentials/i.test(m)) return 'الرقم أو كلمة السر غلط. جرّب تاني، أو دوس «نسيت كلمة السر؟».';
     if (/user already registered|already been registered/i.test(m)) return 'الرقم ده مسجل قبل كده. سجّل دخول من تاب «دخول».';
     if (/password/i.test(m) && /(least|short|characters)/i.test(m)) return 'كلمة السر قصيرة. لازم ٦ حروف على الأقل.';
@@ -2368,6 +2398,7 @@ window.SEED_CURRICULUM = {
     updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
+    preregister: preregister, preregState: preregState, preregList: preregList, preregRemove: preregRemove,
     challenges: challenges, challengeProgress: challengeProgress, challengeStandings: challengeStandings,
     createChallenge: createChallenge, setChallengePublished: setChallengePublished, deleteChallenge: deleteChallenge
   };
@@ -2465,7 +2496,7 @@ window.SEED_CURRICULUM = {
       '<span class="pill purple" id="jan-seats">١٠٠ مقعد</span></div>' +
       '<p class="muted small" style="margin:6px 0 10px">هنستقبل ١٠٠ طالب بس من تانية بكالوريا في دفعة يناير — وفي فبراير هنكبّر العدد.</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap">' +
-      '<button class="btn" style="flex:1 1 150px" data-action="auth-go" data-mode="register" id="jan-cta">احجز مقعدك</button>' +
+      '<button class="btn" style="flex:1 1 150px" data-action="nav" data-route="book" id="jan-cta">احجز مقعدك</button>' +
       '<button class="btn ghost sm" data-action="nav" data-route="pricing">التفاصيل</button></div>' +
       '<p class="hint" id="jan-note">المقاعد بتتحسب من عدد الحسابات المقبولة فعلاً.</p>' +
       '<form id="waitlist-form" style="display:none;margin-top:12px">' +
@@ -2479,7 +2510,7 @@ window.SEED_CURRICULUM = {
   function fillJanSeats() {
     var el = document.getElementById('jan-seats');
     if (!el) return;
-    DB.signupState().then(function (st) {
+    DB.preregState().then(function (st) {
       var seats = document.getElementById('jan-seats'), cta = document.getElementById('jan-cta'), note = document.getElementById('jan-note');
       if (!st || !seats) return;
       if (st.full) {
@@ -2547,6 +2578,7 @@ window.SEED_CURRICULUM = {
         '<div class="lp-cta">' +
           '<button class="btn" data-action="auth-go" data-mode="register">' + 'اعمل حسابك' + '</button>' +
           '<button class="btn ghost" data-action="auth-go" data-mode="login">عندي حساب</button>' +
+          '<button class="btn ghost" data-action="nav" data-route="book">احجز مقعدك</button>' +
         '</div>' +
       '</header>' +
 
@@ -2598,6 +2630,49 @@ window.SEED_CURRICULUM = {
       '</footer>' +
       '</div>';
     fillJanSeats();
+  }
+
+  /* ---------------- pre-registration (January batch) ---------------- */
+  function viewBook() {
+    var res = ui.bookResult;
+    var body;
+    if (res) {
+      var line = res.status === 'accepted'
+        ? '<b class="gold" style="font-size:18px">حجزك اتسجل ✓</b>' +
+          '<p class="small" style="margin:8px 0 0">رقمك في طابور دفعة يناير: <b class="gold">' + ar(res.queue_no) + '</b></p>' +
+          '<p class="muted small" style="margin:6px 0 0">هنكلّمك على رقمك قبل ١ يناير بخطوات فتح الحساب. مش محتاج تعمل حاجة تانية دلوقتي.</p>'
+        : res.status === 'waitlist'
+        ? '<b style="font-size:17px">دفعة يناير اكتملت</b>' +
+          '<p class="small" style="margin:8px 0 0">سجّلنا اسمك في قائمة انتظار فبراير — رقمك: <b class="gold">' + ar(res.queue_no) + '</b></p>' +
+          '<p class="muted small" style="margin:6px 0 0">هنكلّمك أول ما يفتح مكان في فبراير.</p>'
+        : '<b style="font-size:17px">حجزك اتشال</b>' +
+          '<p class="muted small" style="margin:8px 0 0">مش هنقدر نفتحلك حساب في دفعة يناير. كلّمنا واتساب لو ده مش صح.</p>';
+      body = '<div class="card gold">' + line + '</div>' +
+        '<div class="card center">' + waBtn('محتاج تعدّل حجزك؟ كلّمنا واتساب', 'أنا حاجز مقعد في دفعة يناير وعايز أعدّل حجزي.') + '</div>' +
+        '<p class="hint center" style="margin-top:12px"><button class="link" data-action="nav" data-route="landing">‹ رجوع للصفحة الرئيسية</button></p>';
+    } else {
+      body = '<div class="card">' +
+        '<p class="muted small" style="margin:0 0 12px">احجز مقعدك في دفعة يناير: ١٠٠ طالب بس من تانية بكالوريا. الحجز مسجل باسمك ورقمك، ومش بيفتح حساب لوحده.</p>' +
+        '<form id="book-form">' +
+        '<label class="field"><span>الاسم</span><input class="input" name="name" required></label>' +
+        '<label class="field"><span>رقم الموبايل</span><input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:end" required></label>' +
+        '<label class="field"><span>المسار</span><select class="input" name="track_id">' +
+        DB.tracks().map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
+        '</select></label>' +
+        '<button class="btn" type="submit">أكّد الحجز</button>' +
+        '<p class="hint">رقم واحد = حجز واحد. لو حجزت قبل كده هنوريك رقمك في الطابور.</p>' +
+        '</form></div>' +
+        '<div class="card center">' + waBtn('عندك سؤال؟ كلّمنا واتساب', 'أنا عايز أحجز مقعد في دفعة يناير وعندي سؤال.') + '</div>';
+    }
+    app.innerHTML = trialStrip() +
+      '<div class="wrap" style="max-width:440px;padding-top:22px">' +
+      '<div class="row" style="margin-bottom:14px">' +
+        '<div class="brand"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></div>' +
+        '<div class="spacer"></div>' +
+        '<button class="link" data-action="nav" data-route="landing">‹ الرئيسية</button>' +
+      '</div>' +
+      '<h1 style="margin:0 0 12px">احجز مقعدك — دفعة يناير</h1>' +
+      body + '</div>';
   }
 
   /* ---------------- forgot password ---------------- */
@@ -2828,7 +2903,7 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<h1>' + (reg ? 'اعمل حسابك في دقيقة' : 'ادخل على حسابك') + '</h1>' +
       '<p class="muted small" style="margin:0 0 14px">' +
-      (reg ? (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' — من غير دفع.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
+      (reg ? 'افتح حسابك بعد ما تحجز مقعدك في دفعة يناير. ' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
       '</p>' +
       '<div class="card">' +
       '<div class="tabs">' +
@@ -2854,6 +2929,8 @@ window.SEED_CURRICULUM = {
       (reg
         ? '<label class="field"><span>تأكيد كلمة السر</span>' +
           '<input class="input" name="password2" type="password" placeholder="اكتبها تاني" autocomplete="new-password" required></label>' +
+          '<p class="hint" style="margin:0 0 10px">محتاج تكون حاجز مقعد الأول — ' +
+          '<button type="button" class="link" data-action="nav" data-route="book">احجز مقعدك من هنا</button>.</p>' +
           '<label class="check"><input type="checkbox" name="terms" id="terms-check">' +
           '<span>أوافق على ' + legalLink('terms', 'الشروط') + ' و' + legalLink('privacy', 'سياسة الخصوصية') +
           '، ولو عمري أقل من ١٨ سنة فولي أمري موافق على فتح الحساب</span></label>'
@@ -3444,16 +3521,48 @@ window.SEED_CURRICULUM = {
     var tab = ui.adminTab || 'students';
     var head = '<h1>لوحة الإدارة</h1>' +
       '<div class="tabs" style="margin-top:10px">' +
-      [['students', 'الطلاب'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات']].map(function (x) {
+      [['students', 'الطلاب'], ['prereg', 'التسجيل المسبق'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات']].map(function (x) {
         return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-action="admin-tab" data-tab="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '</div>';
     var body = tab === 'students' ? adminStudents()
+      : tab === 'prereg' ? adminPrereg()
       : tab === 'subs' ? adminSubs()
       : tab === 'content' ? adminContent()
       : tab === 'quizzes' ? adminQuizzes()
       : tab === 'challenges' ? adminChallenges()
       : adminPlans();
     shell('admin', head + body);
+  }
+
+  function adminPrereg() {
+    if (!ui.prereg) {
+      ui.prereg = [];
+      DB.preregList().then(function (rows) { ui.prereg = rows || []; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
+      DB.preregState().then(function (st) { ui.preregState = st; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
+    }
+    var list = ui.prereg || [];
+    var st = ui.preregState || { cap: DB.settings().student_cap || 100, accepted: 0, left: 0, full: false };
+    var accepted = list.filter(function (x) { return x.status === 'accepted'; }).length;
+    var waiting = list.filter(function (x) { return x.status === 'waitlist'; }).length;
+    var tracks = {};
+    DB.tracks().forEach(function (t) { tracks[t.id] = t.name; });
+    return '<div class="card"><div class="row between"><b style="font-size:14px">دفعة يناير</b>' +
+      '<span class="pill ' + (st.full ? 'red' : 'green') + '">' + ar(accepted) + ' من ' + ar(st.cap) + '</span></div>' +
+      '<p class="muted small" style="margin:6px 0 0">' + ar(accepted) + ' حجز مقبول · ' + ar(waiting) + ' في انتظار فبراير · فاضل ' + ar(st.left) + ' مقعد.</p>' +
+      '<p class="hint">لو شلت حجز مقبول، أول واحد في قائمة الانتظار بياخد المقعد تلقائيًا بنفس ترتيب وصوله.</p></div>' +
+      '<div class="sec"><h2>الحجوزات</h2><span class="muted tiny">' + ar(list.length) + '</span></div>' +
+      (list.length
+        ? '<div class="stack">' + list.map(function (p) {
+            return '<div class="list-row"><div class="grow">' +
+              '<b class="small">' + ar(p.queue_no) + '. ' + esc(p.name) + '</b>' +
+              '<span class="muted tiny" dir="ltr">' + esc(DB.formatPhone(p.phone)) + '</span>' +
+              '<span class="muted tiny">' + esc(tracks[p.track_id] || 'من غير مسار') + ' · ' +
+              (p.created_at ? fmtShort(String(p.created_at).slice(0, 10)) : '') + '</span>' +
+              (p.status === 'waitlist' ? ' <span class="pill gold">انتظار فبراير</span>' : '') +
+              '</div>' +
+              '<button class="btn sm ghost" data-action="admin-prereg-remove" data-id="' + p.id + '">شيل</button></div>';
+          }).join('') + '</div>'
+        : '<div class="card"><div class="empty">مفيش حجوزات لسه.</div></div>');
   }
 
   function adminStudents() {
@@ -3892,11 +4001,11 @@ window.SEED_CURRICULUM = {
     var h = (location.hash || '').replace(/^#\/?/, '');
     var parts = h.split('/');
     var u = current();
-    var pub = ['', 'landing', 'login', 'signup', 'forgot', 'pricing', 'terms', 'privacy', 'refund'];
+    var pub = ['', 'landing', 'login', 'signup', 'book', 'forgot', 'pricing', 'terms', 'privacy', 'refund'];
     var isPublic = pub.indexOf(parts[0]) > -1;
 
     if (!u && !isPublic) { location.hash = '#/landing'; return; }
-    if (u && (parts[0] === '' || parts[0] === 'landing' || parts[0] === 'login' || parts[0] === 'signup' || parts[0] === 'forgot')) {
+    if (u && (parts[0] === '' || parts[0] === 'landing' || parts[0] === 'login' || parts[0] === 'signup' || parts[0] === 'book' || parts[0] === 'forgot')) {
       location.hash = '#/home';
       return;
     }
@@ -3905,6 +4014,7 @@ window.SEED_CURRICULUM = {
       case '': case 'landing': viewLanding(); break;
       case 'login': ui.authMode = 'login'; viewAuth(); break;
       case 'signup': ui.authMode = 'register'; viewAuth(); break;
+      case 'book': viewBook(); break;
       case 'forgot': viewForgot(); break;
       case 'settings': viewSettings(); break;
       case 'pricing': case 'terms': case 'privacy': case 'refund': legalPage(parts[0]); break;
@@ -4291,6 +4401,14 @@ window.SEED_CURRICULUM = {
     if (a === 'pick-day') { ui.day = el.getAttribute('data-day'); viewPlan(); return; }
     if (a === 'open-subject') { location.hash = '#/subjects/' + el.getAttribute('data-id'); return; }
     if (a === 'admin-tab') { location.hash = '#/admin/' + el.getAttribute('data-tab'); return; }
+    if (a === 'admin-prereg-remove') {
+      DB.preregRemove(el.getAttribute('data-id')).then(function (r) {
+        toast(r && r.error ? r.error : (r && r.promoted ? 'اتشال، واترقّى واحد من الانتظار' : 'اتشال'));
+        ui.prereg = null; ui.preregState = null;
+        viewAdmin();
+      });
+      return;
+    }
     if (a === 'pick-subject') { ui.contentSubject = el.getAttribute('data-id'); viewAdmin(); return; }
     if (a === 'student-status') {
       DB.setStudentStatus(el.getAttribute('data-id'), el.getAttribute('data-status'), u.id);
@@ -4367,6 +4485,18 @@ window.SEED_CURRICULUM = {
           password: pw1, password2: pw2, terms: true
         }).then(done);
       }
+      return;
+    }
+    if (f.id === 'book-form') {
+      var bb = f.querySelector('button[type=submit]');
+      if (bb) { bb.disabled = true; bb.textContent = 'بنسجّل…'; }
+      DB.preregister({ name: fd.get('name'), phone: fd.get('phone'), track_id: fd.get('track_id') }).then(function (r) {
+        if (bb) { bb.disabled = false; bb.textContent = 'أكّد الحجز'; }
+        if (r && r.error) { toast(r.error); return; }
+        ui.bookResult = { status: r.status, queue_no: r.queue_no };
+        viewBook();
+        window.scrollTo(0, 0);
+      });
       return;
     }
     if (f.id === 'waitlist-form') {
