@@ -1182,7 +1182,7 @@ window.SEED_CURRICULUM = {
     units: 'units?select=id,subject_id,name_ar,sort&order=sort',
     lessons: 'lessons?select=id,unit_id,subject_id,title_ar,page_ref,minutes,sort&order=sort',
     users: 'users?select=id,phone,name,role,status,created_at&order=created_at.desc',
-    profiles: 'student_profiles?select=user_id,track_id,alias,points,specialty_id,public_no',
+    profiles: 'student_profiles?select=user_id,track_id,alias,points,specialty_id,language_id,public_no',
     plans: 'study_plans?select=id,track_id,title_ar,starts_on,ends_on,status,created_by,created_at',
     plan_tasks: 'plan_tasks?select=id,plan_id,lesson_id,scheduled_on,start_time,minutes,position,kind',
     enrollments: 'enrollments?select=id,user_id,plan_id,created_at',
@@ -1219,7 +1219,7 @@ window.SEED_CURRICULUM = {
       return { id: r.id, phone: r.phone, name: r.name, role: r.role, status: r.status, created_at: r.created_at, demo: false };
     });
     d.profiles = (raw.profiles || []).map(function (r) {
-      return { user_id: r.user_id, track_id: r.track_id, alias: r.alias || '', points: r.points || 0, specialty_id: r.specialty_id || null, public_no: r.public_no || 0 };
+      return { user_id: r.user_id, track_id: r.track_id, alias: r.alias || '', points: r.points || 0, specialty_id: r.specialty_id || null, language_id: r.language_id || null, public_no: r.public_no || 0 };
     });
     d.plans = (raw.plans || []).map(function (r) {
       return { id: r.id, track_id: r.track_id, title: r.title_ar, starts_on: day(r.starts_on), ends_on: day(r.ends_on), status: r.status, created_by: r.created_by, created_at: r.created_at };
@@ -1368,7 +1368,7 @@ window.SEED_CURRICULUM = {
       units: db.units.map(function (r) { return { id: r.id, subject_id: r.subject_id, name_ar: r.name, sort: r.sort }; }),
       lessons: db.lessons.map(function (r) { return { id: r.id, unit_id: r.unit_id, subject_id: r.subject_id, title_ar: r.title, page_ref: r.page, minutes: r.minutes, sort: r.sort }; }),
       users: db.users.map(function (r) { return { id: r.id, phone: r.phone, name: r.name, role: r.role, status: r.status, created_at: r.created_at }; }),
-      profiles: db.profiles.map(function (r) { return { user_id: r.user_id, track_id: r.track_id, alias: r.alias, points: r.points, specialty_id: r.specialty_id, public_no: r.public_no }; }),
+      profiles: db.profiles.map(function (r) { return { user_id: r.user_id, track_id: r.track_id, alias: r.alias, points: r.points, specialty_id: r.specialty_id, language_id: r.language_id || null, public_no: r.public_no }; }),
       plans: db.plans.map(function (r) { return { id: r.id, track_id: r.track_id, title_ar: r.title, starts_on: r.starts_on, ends_on: r.ends_on, status: r.status, created_by: r.created_by, created_at: r.created_at }; }),
       plan_tasks: db.plan_tasks.map(function (r) { return { id: r.id, plan_id: r.plan_id, lesson_id: r.lesson_id, scheduled_on: r.scheduled_on, start_time: r.start_time, minutes: r.minutes, position: r.position, kind: r.kind }; }),
       enrollments: db.enrollments.map(function (r) { return { id: r.id, user_id: r.user_id, plan_id: r.plan_id, created_at: r.created_at }; }),
@@ -1487,7 +1487,7 @@ window.SEED_CURRICULUM = {
       return request('/rest/v1/student_profiles', {
         method: 'POST',
         headers: { 'Prefer': 'return=minimal' },
-        body: { user_id: userId, track_id: data.track_id, specialty_id: data.specialty_id || null }
+        body: { user_id: userId, track_id: data.track_id, specialty_id: data.specialty_id || null, language_id: data.language_id || null }
       });
     }).then(function () {
       return request('/rest/v1/study_plans?select=id&track_id=eq.' + encodeURIComponent(data.track_id) + '&status=eq.active&limit=1');
@@ -1574,6 +1574,15 @@ window.SEED_CURRICULUM = {
   }
 
   /* name, track and specialty — the server decides what a student may change */
+  function setMyLanguage(languageId) {
+    return request('/rest/v1/rpc/set_my_language', { method: 'POST', body: { p_language: languageId || null } })
+      .then(function (r) { return r || { ok: true }; })
+      .catch(function (e) {
+        var m = (e && e.message) || '';
+        if (/bad_language/.test(m)) return { error: 'اللغة دي مش متاحة في مسارك.' };
+        return { error: 'مقدرناش نحفظ اللغة. جرّب تاني.' };
+      });
+  }
   function updateProfile(data) {
     return request('/rest/v1/rpc/update_my_profile', {
       method: 'POST',
@@ -1690,12 +1699,17 @@ window.SEED_CURRICULUM = {
     return db.subjects.filter(function (s) {
       if (s.kind === 'shared') return true;
       if (s.track_id !== trackId) return false;
-      if (student && spec && s.id !== spec) return false;
+      var lang = pr ? pr.language_id : null;
+      if (student && spec && s.id !== spec && s.id !== lang && s.kind !== 'language') return false;
       return true;
     }).sort(function (a, b) { return a.sort - b.sort; });
   }
   function specialtiesOf(trackId) {
     return db.subjects.filter(function (s) { return s.track_id === trackId && s.kind === 'specialty'; })
+      .sort(function (a, b) { return a.sort - b.sort; });
+  }
+  function languagesOf(trackId) {
+    return db.subjects.filter(function (s) { return s.track_id === trackId && s.kind === 'language'; })
       .sort(function (a, b) { return a.sort - b.sort; });
   }
   function unitsOf(subjectId) {
@@ -2403,7 +2417,7 @@ window.SEED_CURRICULUM = {
     setAlias: setAlias, leaderboard: leaderboard, quizForLesson: quizForLesson,
     attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
-    updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
+    updateProfile: updateProfile, setMyLanguage: setMyLanguage, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
     preregister: preregister, preregState: preregState, preregList: preregList, preregRemove: preregRemove,
@@ -2755,6 +2769,10 @@ window.SEED_CURRICULUM = {
     var specOpts = specs.map(function (x) {
       return '<option value="' + x.id + '"' + (x.id === pr.specialty_id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     }).join('');
+    var langs = DB.languagesOf(pr.track_id);
+    var langOpts = langs.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === pr.language_id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+    }).join('');
 
     shell('',
       '<button class="link" data-action="nav" data-route="home">‹ الرئيسية</button>' +
@@ -2768,6 +2786,8 @@ window.SEED_CURRICULUM = {
       '<p class="hint" style="margin:-4px 0 12px">الرقم مش بيتغير من هنا. لو اتغير، كلّم الدعم على واتساب.</p>' +
       '<label class="field"><span>المسار الدراسي</span><select class="input" name="track_id" id="set-track">' + trackOpts + '</select></label>' +
       '<label class="field" id="set-spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="set-spec">' + specOpts + '</select></label>' +
+      '<label class="field" id="set-lang-field"' + (langs.length ? '' : ' style="display:none"') + '><span>اللغة الأجنبية الثانية</span><select class="input" name="language_id" id="set-lang">' +
+        '<option value="">من غير لغة</option>' + langOpts + '</select></label>' +
       '<p class="hint">لو غيّرت المسار أو مادة التخصص، مهامك هتتظبط على الجديد.</p>' +
       '<button class="btn" type="submit">حفظ البيانات</button>' +
       '</form></div>' +
@@ -2960,7 +2980,8 @@ window.SEED_CURRICULUM = {
               '<div class="input" id="tracks-wait" style="opacity:.7">بنجهّز المسارات…</div></label>' +
               '<p class="hint" id="tracks-err" style="display:none;color:var(--red)">مقدرناش نحمّل المسارات. اتأكد من النت وجرّب تاني.</p>' +
               '<button type="button" class="btn ghost sm" id="tracks-retry" style="display:none;margin:0 0 10px" data-action="retry-tracks">جرّب تاني</button>') +
-          '<label class="field" id="spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="spec-pick"></select></label>'
+          '<label class="field" id="spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="spec-pick"></select></label>' +
+          '<label class="field" id="lang-field" style="display:none"><span>اللغة الأجنبية الثانية</span><select class="input" name="language_id" id="lang-pick"></select></label>'
         : '') +
       '<label class="field"><span>كلمة السر</span>' +
       '<input class="input" name="password" type="password" ' + (reg ? 'placeholder="٦ حروف على الأقل" ' : '') +
@@ -3028,6 +3049,19 @@ window.SEED_CURRICULUM = {
     if (!list.length) { field.style.display = 'none'; sel.innerHTML = ''; return; }
     field.style.display = '';
     sel.innerHTML = list.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
+    fillLanguages(trackId);
+  }
+
+  /* the arts track picks a second language the same way it picks a specialty */
+  function fillLanguages(trackId) {
+    var sel = document.getElementById('lang-pick');
+    var field = document.getElementById('lang-field');
+    if (!sel || !field) return;
+    var list = DB.languagesOf(trackId);
+    if (!list.length) { field.style.display = 'none'; sel.innerHTML = ''; return; }
+    field.style.display = '';
+    sel.innerHTML = '<option value="">اختار لغتك</option>' +
+      list.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
   }
 
   /* ---------------- home ---------------- */
@@ -4562,7 +4596,7 @@ window.SEED_CURRICULUM = {
         if (pw1 !== pw2) { if (btn) { btn.disabled = false; btn.textContent = label; } fail('كلمتا السر مش متطابقتين.'); return; }
         DB.register({
           phone: fd.get('phone'), name: fd.get('name'),
-          track_id: fd.get('track_id'), specialty_id: fd.get('specialty_id') || null,
+          track_id: fd.get('track_id'), specialty_id: fd.get('specialty_id') || null, language_id: fd.get('language_id') || null,
           password: pw1, password2: pw2, terms: true
         }).then(done);
       }
@@ -4604,8 +4638,12 @@ window.SEED_CURRICULUM = {
       var newSpec = fd.get('specialty_id') || null;
       var allowedSpecs = DB.specialtiesOf(newTrack).map(function (x) { return x.id; });
       if (!newSpec || allowedSpecs.indexOf(newSpec) === -1) newSpec = allowedSpecs[0] || null;
+      var newLang = fd.get('language_id') || null;
       DB.updateProfile({
         name: fd.get('name'), track_id: newTrack, specialty_id: newSpec
+      }).then(function (r) {
+        if (!r || !r.error) return DB.setMyLanguage(newLang).then(function (lr) { return (lr && lr.error) ? lr : r; });
+        return r;
       }).then(function (r) {
         if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
         toast(r && r.error ? r.error : 'بياناتك اتحفظت');
@@ -4785,6 +4823,17 @@ window.SEED_CURRICULUM = {
     }
   });
 
+  function fillSettingsLanguages(trackId) {
+    var sel = document.getElementById('set-lang');
+    var field = document.getElementById('set-lang-field');
+    if (!sel || !field) return;
+    var list = DB.languagesOf(trackId);
+    if (!list.length) { field.style.display = 'none'; sel.innerHTML = '<option value="">من غير لغة</option>'; return; }
+    field.style.display = '';
+    sel.innerHTML = '<option value="">من غير لغة</option>' +
+      list.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
+  }
+
   function refillSettingsSpecialties(trackId) {
     var sel = document.getElementById('set-spec');
     var field = document.getElementById('set-spec-field');
@@ -4796,7 +4845,7 @@ window.SEED_CURRICULUM = {
   }
 
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'set-track') refillSettingsSpecialties(e.target.value);
+    if (e.target.id === 'set-track') { refillSettingsSpecialties(e.target.value); fillSettingsLanguages(e.target.value); }
   });
 
   document.addEventListener('input', function (e) {
