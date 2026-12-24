@@ -1133,13 +1133,13 @@ window.SEED_CURRICULUM = {
   }
 
   function refreshSession() {
-    if (!session || !session.refresh_token) return Promise.reject(new Error('no session'));
+    if (!session || !session.refresh_token) { clearSession(); return Promise.reject(new Error('no session')); }
     return fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token })
     }).then(function (r) {
-      if (!r.ok) throw new Error('refresh failed');
+      if (!r.ok) { clearSession(); throw new Error('refresh failed'); }
       return r.json();
     }).then(function (s) { saveSession(s); return s; });
   }
@@ -1147,7 +1147,7 @@ window.SEED_CURRICULUM = {
   function request(path, opts) {
     opts = opts || {};
     var headers = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
-    if (session && session.access_token) headers['Authorization'] = 'Bearer ' + session.access_token;
+    if (!opts.public && session && session.access_token) headers['Authorization'] = 'Bearer ' + session.access_token;
     if (opts.headers) { for (var k in opts.headers) headers[k] = opts.headers[k]; }
     var init = { method: opts.method || 'GET', headers: headers };
     if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
@@ -1654,9 +1654,9 @@ window.SEED_CURRICULUM = {
   /* public data a signed-out visitor needs: the sign-up form's track and specialty lists */
   function loadPublic() {
     return Promise.all([
-      request('/rest/v1/' + TABLES.tracks).catch(function () { return []; }),
-      request('/rest/v1/' + TABLES.subjects).catch(function () { return []; }),
-      request('/rest/v1/' + TABLES.settings).catch(function () { return []; })
+      request('/rest/v1/' + TABLES.tracks, { public: true }).catch(function () { return []; }),
+      request('/rest/v1/' + TABLES.subjects, { public: true }).catch(function () { return []; }),
+      request('/rest/v1/' + TABLES.settings, { public: true }).catch(function () { return []; })
     ]).then(function (res) {
       db = normalize({ tracks: res[0] || [], subjects: res[1] || [], settings: res[2] || [] });
       return db;
