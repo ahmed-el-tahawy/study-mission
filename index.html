@@ -3571,11 +3571,12 @@ window.SEED_CURRICULUM = {
     var st = ui.preregState || { cap: DB.settings().student_cap || 100, accepted: 0, left: 0, full: false };
     var accepted = list.filter(function (x) { return x.status === 'accepted'; }).length;
     var waiting = list.filter(function (x) { return x.status === 'waitlist'; }).length;
+    var removed = list.filter(function (x) { return x.status === 'removed'; }).length;
     var tracks = {};
     DB.tracks().forEach(function (t) { tracks[t.id] = t.name; });
     return '<div class="card"><div class="row between"><b style="font-size:14px">دفعة يناير</b>' +
       '<span class="pill ' + (st.full ? 'red' : 'green') + '">' + ar(accepted) + ' من ' + ar(st.cap) + '</span></div>' +
-      '<p class="muted small" style="margin:6px 0 0">' + ar(list.length) + ' حجز إجمالي · ' + ar(accepted) + ' مقبول · ' + ar(waiting) + ' في انتظار فبراير · فاضل ' + ar(st.left) + ' مقعد.</p>' +
+      '<p class="muted small" style="margin:6px 0 0">' + ar(list.length) + ' حجز إجمالي · ' + ar(accepted) + ' مقبول · ' + ar(waiting) + ' في انتظار فبراير · ' + ar(removed) + ' محذوف · فاضل ' + ar(st.left) + ' مقعد.</p>' +
       '<p class="hint">لو شلت حجز مقبول، أول واحد في قائمة الانتظار بياخد المقعد تلقائيًا بنفس ترتيب وصوله.</p></div>' +
       '<div class="sec"><h2>الحجوزات</h2><span class="muted tiny">' + ar(list.length) + '</span></div>' +
       (list.length
@@ -3585,12 +3586,15 @@ window.SEED_CURRICULUM = {
               '<span class="muted tiny" dir="ltr">' + esc(DB.formatPhone(p.phone)) + '</span>' +
               '<span class="muted tiny">' + esc(tracks[p.track_id] || 'من غير مسار') + ' · ' +
               (p.created_at ? fmtStamp(p.created_at) : '') + '</span>' +
-              (p.status === 'waitlist' ? ' <span class="pill gold">انتظار فبراير</span>' : ' <span class="pill green">مقبول</span>') +
+              (p.status === 'waitlist' ? ' <span class="pill gold">انتظار فبراير</span>'
+                : p.status === 'removed' ? ' <span class="pill red">محذوف</span>'
+                : ' <span class="pill green">مقبول</span>') +
+              (p.status === 'removed' && p.removed_at ? '<span class="muted tiny" style="display:block">اتشال: ' + fmtStamp(p.removed_at) + '</span>' : '') +
               '</div>' +
-              '<button class="btn sm ghost" data-action="admin-prereg-remove" data-id="' + p.id + '">شيل</button></div>';
+              (p.status === 'removed' ? '' : '<button class="btn sm ghost" data-action="admin-prereg-remove" data-id="' + p.id + '">شيل</button>') + '</div>';
           }).join('') + '</div>'
         : '<div class="card"><div class="empty">مفيش حجوزات لسه.</div></div>') +
-      '<p class="muted tiny" style="margin-top:10px">كل الحجوزات بتظهر هنا زي ما هي، سواء مقبولة أو في انتظار فبراير، بترتيب وصولها.</p>';
+      '<p class="muted tiny" style="margin-top:10px">ده سجل كامل لكل الحجوزات بترتيب وصولها: المقبول، اللي في انتظار فبراير، والمحذوف (بوقت الحذف). الحجز المحذوف بيفضل في السجل ومش بيتمسح.</p>';
   }
 
   function adminStudents() {
