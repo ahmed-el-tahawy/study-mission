@@ -2423,8 +2423,9 @@ window.SEED_CURRICULUM = {
     return f >= iso ? f : null;
   }
   function freeOrTrial() { var fw = freeWindow(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : 'أول يومين مجاناً'; }
+  /* banner removed on the user's request; trial_mode and the free window are unchanged */
   function trialStrip() {
-    return trialOn() ? '<div class="trial-strip" role="alert">' + TRIAL + '</div>' : '';
+    return '';
   }
   function waLink(msg) {
     return 'https://wa.me/' + WA_NUMBER + (msg ? '?text=' + encodeURIComponent(msg) : '');
