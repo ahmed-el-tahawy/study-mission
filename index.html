@@ -2389,7 +2389,7 @@ window.SEED_CURRICULUM = {
       ['▤', 'جدول مذاكرة يومي لمواد مسارك', 'خطة يومية على منهج مسارك: تعرف كل يوم تذاكر إيه وامتى، بمواعيد ومواد مسارك.'],
       ['⏱', 'جلسات تركيز ومهام يومية', 'مؤقت تركيز ٢٥ دقيقة جوه المنصة، ومهام النهاردة قدامك على طول.'],
       ['🏆', 'نقاط ومستويات وشارات', 'كل مهمة وكل اختبار بيديك نقاط، والنقاط بتفتح مستويات وشارات إنجاز.'],
-      ['★', 'لوحة صدارة ومنافسة', 'ترتيب مسارك بين الطلاب باسم مستعار تختاره، وتحديات بمكافآت.'],
+      ['★', 'لوحة صدارة ومنافسة', 'ترتيب مسارك بين الطلاب باسم مستعار تختاره، وتحديات بنقاط على اللي بتعمله.'],
       ['◔', 'إحصائيات تقدمك ومذاكرتك', 'إنجازك اليومي والأسبوعي والشهري، ولكل مادة لوحدها.'],
       ['🔔', 'إشعارات تذكير بالمذاكرة', 'إشعار جوه المنصة بمهام النهاردة، وقبل ما اشتراكك يخلص.']
     ];
@@ -3565,7 +3565,7 @@ window.SEED_CURRICULUM = {
         '<span class="tiny" style="color:' + (c.done ? 'var(--gold-2)' : 'var(--muted)') + '">' +
         (c.done ? '✓ خلصته' : 'فاضل ' + ar(Math.max(0, c.target - c.progress))) + '</span></div>' +
         '<div class="row between" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)">' +
-        '<span class="small">🎁 ' + esc(c.prize || 'نقاط زيادة') + '</span>' +
+        '<span class="small">' + (c.prize ? '🎁 ' + esc(c.prize) : 'تحدي نقاط') + '</span>' +
         '<span class="pill gold">+' + ar(c.points) + ' نقطة</span></div>' +
         '<p class="tiny muted" style="margin:8px 0 0">' + fmtShort(c.starts_on) + ' → ' + fmtShort(c.ends_on) + '</p></div>';
     }).join('');
@@ -3620,7 +3620,7 @@ window.SEED_CURRICULUM = {
       '<label class="field"><span>المسار</span><select class="input" name="track_id"><option value="">كل المسارات</option>' +
       DB.tracks().map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
       '</select></label></div>' +
-      '<label class="field"><span>الجائزة (نص يظهر للطالب)</span><input class="input" name="prize" placeholder="مثلاً: شهر اشتراك مجاني"></label>' +
+      '<label class="field"><span>الجائزة (اختياري — لو كتبتها بتظهر للطالب)</span><input class="input" name="prize" placeholder="سيبه فاضي لو التحدي نقاط بس"></label>' +
       '<div class="grid-2">' +
       '<label class="field"><span>من</span><input class="input" type="date" name="starts_on" value="' + today + '" required></label>' +
       '<label class="field"><span>إلى</span><input class="input" type="date" name="ends_on" value="' + DB.addDays(today, 6) + '" required></label></div>' +
