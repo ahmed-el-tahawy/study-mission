@@ -1680,6 +1680,18 @@ window.SEED_CURRICULUM = {
     return request('/rest/v1/rpc/forum_admin_action', { method: 'POST', body: { p_kind: kind, p_id: id, p_action: action } })
       .catch(function (e) { return { error: forumErr(e) }; });
   }
+  function selfTestCount(subjectId, unitId, lessonId) {
+    return request('/rest/v1/rpc/self_test_count', { method: 'POST', body: { p_subject: subjectId, p_unit: unitId || null, p_lesson: lessonId || null } })
+      .catch(function () { return { total: 0, hard: 0 }; });
+  }
+  function selfTestDraw(subjectId, unitId, lessonId, count, mode) {
+    return request('/rest/v1/rpc/self_test_draw', { method: 'POST', body: { p_subject: subjectId, p_unit: unitId || null, p_lesson: lessonId || null, p_count: count, p_mode: mode || 'mixed' } })
+      .catch(function (e) { return { error: (e && e.message) || 'حصلت مشكلة' }; });
+  }
+  function selfTestGrade(subjectId, unitId, lessonId, ids, answers) {
+    return request('/rest/v1/rpc/self_test_grade', { method: 'POST', body: { p_subject: subjectId, p_unit: unitId || null, p_lesson: lessonId || null, p_questions: ids, p_answers: answers } })
+      .catch(function (e) { return { error: (e && e.message) || 'حصلت مشكلة' }; });
+  }
   function essayLesson(lessonId) {
     return request('/rest/v1/rpc/essay_lesson', { method: 'POST', body: { p_lesson: lessonId } })
       .catch(function (e) { return { error: (e && e.message) || 'حصلت مشكلة' }; });
@@ -2566,6 +2578,7 @@ window.SEED_CURRICULUM = {
     attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, setMyLanguage: setMyLanguage, addSuggestion: addSuggestion, suggestionsList: suggestionsList, markSuggestion: markSuggestion,
+    selfTestCount: selfTestCount, selfTestDraw: selfTestDraw, selfTestGrade: selfTestGrade,
     essayLesson: essayLesson, essaySubmit: essaySubmit, essayCounts: essayCounts,
     questionsPage: questionsPage, revealMcq: revealMcq, revealEssay: revealEssay,
     forumList: forumList, forumTopic: forumTopic, forumSaveTopic: forumSaveTopic, forumDeleteTopic: forumDeleteTopic,
@@ -3418,6 +3431,7 @@ window.SEED_CURRICULUM = {
     { id: 'progress', label: 'التقدم', ico: '◔' },
     { id: 'quizzes', label: 'اختبارات', ico: '✦' },
     { id: 'questions', label: 'الأسئلة', ico: '☰' },
+    { id: 'selftest', label: 'اختبر نفسك', ico: '◈' },
     { id: 'rank', label: 'الترتيب', ico: '🏆' }
   ];
   function tabsFor(u) {
@@ -3784,7 +3798,7 @@ window.SEED_CURRICULUM = {
     var tasks = DB.tasksOf(u.id);
     var units = DB.unitsOf(sub.id);
     var body = units.map(function (unit) {
-      var lessons = DB.lessonsOf(unit.id);
+      var lessons = DB.lessonsOf(unit.id).filter(function (l) { return !l.hidden; });
       var rows = lessons.map(function (l) {
         var t = tasks.find(function (x) { return x.lesson && x.lesson.id === l.id; });
         var done = t && t.status === 'done';
@@ -3864,6 +3878,7 @@ window.SEED_CURRICULUM = {
       '<p class="muted small" style="margin:0 0 12px">' + esc(les.subject || '') + (les.page ? ' · ' + esc(les.page) : '') +
       (t ? ' · ' + (done ? 'خلصت الدرس' : (t.scheduled_on ? 'مجدول ' + fmtShort(t.scheduled_on) : '')) : '') + '</p>' +
       quizCard +
+      '<button class="btn ghost" data-action="nav" data-route="selftest/' + esc(les.subject_id || '') + '/' + esc(id) + '" style="width:100%;margin-top:10px">اختبر نفسك في الدرس ده</button>' +
       essayBlock(id, st.essays || []));
   }
 
@@ -3935,6 +3950,123 @@ window.SEED_CURRICULUM = {
       '<form id="qp-search" style="margin-top:10px"><input class="input" name="q" placeholder="دوّر في نص السؤال" value="' + esc(st.search || '') + '"></form>' +
       '<p class="muted tiny" style="margin:8px 0 0">' + ar(totalMcq) + ' سؤال اختيار · ' + ar(totalEssay) + ' سؤال مقالي</p></div>' +
       body);
+  }
+
+  /* ---------------- self test ---------------- */
+  function viewSelfTest(subjectId, lessonId) {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    var st = ui.st || (ui.st = { subject: null, unit: null, lesson: null, count: 10, mode: 'mixed', run: null, idx: 0, answers: {}, startedAt: 0, result: null, avail: null });
+    if (subjectId) { st.subject = subjectId; st.unit = null; st.lesson = lessonId || null; st.run = null; st.result = null; }
+    if (!st.subject) {
+      var first = DB.subjectsOf((DB.snapshot(u.id).track || {}).id)[0];
+      st.subject = first ? first.id : null;
+    }
+    var subs = DB.subjectsOf((DB.snapshot(u.id).track || {}).id);
+    var subjOpts = subs.map(function (x) { return '<option value="' + x.id + '"' + (st.subject === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+    var unitOpts = '<option value="">كل المادة</option>' + DB.unitsOf(st.subject).map(function (un) {
+      return '<option value="' + un.id + '"' + (st.unit === un.id ? ' selected' : '') + '>' + esc(un.name) + '</option>';
+    }).join('');
+    var lessonsIn = st.unit ? DB.lessonsOf(st.unit) : (DB.unitsOf(st.subject) || []).reduce(function (a, un) { return a.concat(DB.lessonsOf(un.id)); }, []);
+    var lessonOpts = '<option value="">كل الدروس في النطاق</option>' + lessonsIn.filter(function (l) { return !l.hidden; }).map(function (l) {
+      return '<option value="' + l.id + '"' + (st.lesson === l.id ? ' selected' : '') + '>' + esc(l.title) + '</option>';
+    }).join('');
+
+    if (st.run) { renderSelfTestRun(); return; }
+    if (st.result) { renderSelfTestResult(); return; }
+
+    if (!st.avail || st.availFor !== [st.subject, st.unit, st.lesson].join('|')) {
+      st.availFor = [st.subject, st.unit, st.lesson].join('|');
+      DB.selfTestCount(st.subject, st.unit, st.lesson).then(function (c) {
+        st.avail = c || { total: 0, hard: 0 };
+        if ((location.hash || '').indexOf('#/selftest') === 0) viewSelfTest();
+      });
+    }
+    var av = st.avail || { total: 0, hard: 0 };
+    var counts = [10, 20, 30].map(function (n) {
+      var ok = av.total >= n;
+      return '<button class="pill ' + (st.count === n ? 'gold' : '') + '" ' + (ok ? '' : 'disabled style="opacity:.4"') +
+        ' data-action="st-count" data-n="' + n + '">' + ar(n) + '</button>';
+    }).join('');
+    var hardOk = av.hard >= 1;
+    shell('selftest',
+      '<h1>اختبر نفسك</h1>' +
+      '<p class="muted small" style="margin:0 0 10px">اختار النطاق وعدد الأسئلة، وهنسحب لك أسئلة عشوائية. الاختبار ده للتدريب — مش اختبار الدرس الرسمي ومش بيأثر على خطتك.</p>' +
+      '<div class="card">' +
+      '<label class="field"><span>المادة</span><select class="input" id="st-subject">' + subjOpts + '</select></label>' +
+      '<label class="field"><span>الوحدة</span><select class="input" id="st-unit">' + unitOpts + '</select></label>' +
+      '<label class="field"><span>الدرس</span><select class="input" id="st-lesson">' + lessonOpts + '</select></label>' +
+      '<p class="muted tiny" style="margin:6px 0 0">متاح في النطاق: <b>' + ar(av.total) + '</b> سؤال · منهم <b>' + ar(av.hard) + '</b> صعب</p>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' + counts + '</div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' +
+      '<button class="pill ' + (st.mode === 'mixed' ? 'gold' : '') + '" data-action="st-mode" data-mode="mixed">مختلط</button>' +
+      '<button class="pill ' + (st.mode === 'hard' ? 'gold' : '') + '" ' + (hardOk ? '' : 'disabled style="opacity:.4"') +
+      ' data-action="st-mode" data-mode="hard">صعب بس (' + ar(av.hard) + ')</button></div>' +
+      '<button class="btn" data-action="st-start" style="width:100%;margin-top:14px">ابدأ</button></div>');
+  }
+
+  function renderSelfTestRun() {
+    var st = ui.st;
+    var q = st.run[st.idx];
+    if (!q) { finishSelfTest(); return; }
+    var picked = st.answers[q.id];
+    shell('selftest',
+      '<div class="row between"><span class="chip">' + ar(st.idx + 1) + ' / ' + ar(st.run.length) + '</span>' +
+      '<span class="chip" id="st-timer">' + selfTestClock() + '</span></div>' +
+      '<div class="card" style="margin-top:10px"><b style="font-size:14px">' + esc(q.prompt) + '</b>' +
+      '<div style="margin-top:10px">' + (q.options || []).map(function (o, i) {
+        return '<label class="check" style="display:flex;margin:6px 0"><input type="radio" name="st_q" value="' + i + '"' +
+          (picked === i ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+      }).join('') + '</div></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px">' +
+      (st.idx > 0 ? '<button class="btn ghost" data-action="st-prev" style="flex:1">السابق</button>' : '') +
+      '<button class="btn" data-action="st-next" style="flex:2">' + (st.idx === st.run.length - 1 ? 'خلّص واعرف النتيجة' : 'التالي') + '</button>' +
+      '</div>');
+  }
+
+  function selfTestClock() {
+    var st = ui.st;
+    var secs = Math.floor((Date.now() - (st.startedAt || Date.now())) / 1000);
+    var m = Math.floor(secs / 60), ss = secs % 60;
+    return ar(m) + ':' + (ss < 10 ? '٠' : '') + ar(ss);
+  }
+
+  function finishSelfTest() {
+    var st = ui.st;
+    var ids = st.run.map(function (q) { return q.id; });
+    var answers = st.run.map(function (q) { return { q: q.id, c: (st.answers[q.id] === undefined ? null : st.answers[q.id]) }; });
+    DB.selfTestGrade(st.subject, st.unit, st.lesson, ids, answers).then(function (r) {
+      st.result = r && !r.error ? r : { score: 0, total: st.run.length, detail: [] };
+      st.run = null;
+      renderSelfTestResult();
+    });
+  }
+
+  function renderSelfTestResult() {
+    var st = ui.st;
+    var r = st.result;
+    var pct = r.total ? Math.round(r.score / r.total * 100) : 0;
+    var pass = pct >= 60;
+    var qmap = {};
+    (ui.st.lastRun || []).forEach(function (q) { qmap[q.id] = q; });
+    var review = (r.detail || []).map(function (d, i) {
+      var q = (st.questionsById || {})[d.q] || null;
+      return '<div class="card tight" style="margin-top:8px"><b class="small">' + ar(i + 1) + '. ' + esc(q ? q.prompt : '') + '</b>' +
+        (q ? '<div class="muted tiny" style="margin-top:6px">' + (q.options || []).map(function (o, oi) {
+          var mark = oi === d.correct ? ' ✅' : (oi === d.chosen ? ' ❌' : '');
+          return '<div>' + ['أ', 'ب', 'ج', 'د'][oi] + ') ' + esc(o) + mark + '</div>';
+        }).join('') + '</div>' : '') +
+        '<p class="muted tiny" style="margin:6px 0 0">إجابتك: <b>' + (d.chosen === null ? 'ماسيبتش' : ['أ', 'ب', 'ج', 'د'][d.chosen]) +
+        '</b> · الصح: <b>' + ['أ', 'ب', 'ج', 'د'][d.correct] + '</b></p></div>';
+    }).join('');
+    shell('selftest',
+      '<h1>النتيجة</h1>' +
+      '<div class="card gold"><b style="font-size:18px">' + ar(r.score) + ' من ' + ar(r.total) + '</b>' +
+      '<p class="small" style="margin:6px 0 0">' + ar(pct) + '٪ · ' + (pass ? 'عدّيت نسبة النجاح (٦٠٪)' : 'أقل من نسبة النجاح (٦٠٪)') + '</p></div>' +
+      '<div class="sec"><h2>مراجعة الأسئلة</h2><span class="muted tiny">' + ar(r.total) + '</span></div>' + review +
+      '<div class="row" style="gap:8px;margin-top:14px">' +
+      '<button class="btn" data-action="st-again" style="flex:1">اختبر نفسك تاني</button>' +
+      '<button class="btn ghost" data-action="nav" data-route="questions" style="flex:1">كل الأسئلة</button></div>');
   }
 
   /* ---------------- progress ---------------- */
@@ -4810,6 +4942,7 @@ window.SEED_CURRICULUM = {
       case 'quiz': viewQuiz(parts[1]); break;
       case 'lesson': viewLesson(parts[1]); break;
       case 'questions': viewQuestions(); break;
+      case 'selftest': viewSelfTest(parts[1], parts[2]); break;
       case 'admin': if (parts[1]) ui.adminTab = parts[1]; viewAdmin(); break;
       default: location.hash = '#/home';
     }
@@ -5188,6 +5321,30 @@ window.SEED_CURRICULUM = {
     }
     if (a === 'start-quiz') { viewQuiz(el.getAttribute('data-id')); return; }
     if (a === 'open-lesson') { location.hash = '#/lesson/' + el.getAttribute('data-id'); return; }
+    if (a === 'st-count') { ui.st.count = Number(el.getAttribute('data-n')); viewSelfTest(); return; }
+    if (a === 'st-mode') { ui.st.mode = el.getAttribute('data-mode'); viewSelfTest(); return; }
+    if (a === 'st-again') { ui.st.result = null; ui.st.run = null; ui.st.answers = {}; ui.st.idx = 0; viewSelfTest(); return; }
+    if (a === 'st-start') {
+      var stt = ui.st;
+      DB.selfTestDraw(stt.subject, stt.unit, stt.lesson, stt.count, stt.mode).then(function (rows) {
+        if (!rows || rows.error || !rows.length) { toast('مفيش أسئلة كفاية في النطاق ده.'); return; }
+        stt.run = rows; stt.idx = 0; stt.answers = {}; stt.startedAt = Date.now(); stt.result = null;
+        stt.questionsById = {};
+        rows.forEach(function (q) { stt.questionsById[q.id] = q; });
+        renderSelfTestRun();
+      });
+      return;
+    }
+    if (a === 'st-prev' || a === 'st-next') {
+      var st2 = ui.st;
+      var cur = st2.run[st2.idx];
+      var sel = document.querySelector('input[name=st_q]:checked');
+      if (sel) st2.answers[cur.id] = Number(sel.value);
+      if (a === 'st-prev') { st2.idx = Math.max(0, st2.idx - 1); renderSelfTestRun(); return; }
+      if (st2.idx >= st2.run.length - 1) { finishSelfTest(); return; }
+      st2.idx = st2.idx + 1; renderSelfTestRun();
+      return;
+    }
     if (a === 'qp-kind') { ui.qp.kind = el.getAttribute('data-kind') || null; ui.qp.at = 0; ui.qp.data = null; viewQuestions(); return; }
     if (a === 'reveal-mcq') {
       var qid = el.getAttribute('data-id');
@@ -5710,6 +5867,9 @@ window.SEED_CURRICULUM = {
 
   document.addEventListener('change', function (e) {
     if (e.target.id === 'set-track') { refillSettingsSpecialties(e.target.value); fillSettingsLanguages(e.target.value); }
+    if (e.target.id === 'st-subject') { ui.st.subject = e.target.value; ui.st.unit = null; ui.st.lesson = null; ui.st.avail = null; ui.st.run = null; ui.st.result = null; viewSelfTest(); return; }
+    if (e.target.id === 'st-unit') { ui.st.unit = e.target.value || null; ui.st.lesson = null; ui.st.avail = null; viewSelfTest(); return; }
+    if (e.target.id === 'st-lesson') { ui.st.lesson = e.target.value || null; ui.st.avail = null; viewSelfTest(); return; }
     if (e.target.id === 'qp-subject') {
       ui.qp.subject = e.target.value; ui.qp.lesson = null; ui.qp.at = 0; ui.qp.data = null;
       ui.qp.revealed = {}; ui.qp.essays = {};
