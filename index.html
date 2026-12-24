@@ -2942,7 +2942,7 @@ window.SEED_CURRICULUM = {
       lbHtml = '<div class="card tight">' + board.map(function (r) {
         return '<div class="lb-row ' + (r.me ? 'me' : '') + '">' +
           '<span class="lb-rank">' + ar(r.rank) + '</span>' +
-          '<span class="grow"><b>' + esc(r.name) + (r.me ? ' <span class="tiny muted">(إنت)</span>' : '') + '</b>' +
+          '<span class="grow"><b>' + esc(ar(r.name)) + (r.me ? ' <span class="tiny muted">(إنت)</span>' : '') + '</b>' +
           '<span class="tiny muted">' + ar(r.done) + ' درس · ' + ar(r.quizzes) + ' اختبار</span></span>' +
           '<b class="lb-pts">' + ar(r.points) + '</b></div>';
       }).join('') + '</div>';
