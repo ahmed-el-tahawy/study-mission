@@ -1689,7 +1689,7 @@ window.SEED_CURRICULUM = {
     }).sort(function (a, b) { return a.sort - b.sort; });
   }
   function specialtiesOf(trackId) {
-    return db.subjects.filter(function (s) { return s.track_id === trackId && s.kind !== 'shared'; })
+    return db.subjects.filter(function (s) { return s.track_id === trackId && s.kind === 'specialty'; })
       .sort(function (a, b) { return a.sort - b.sort; });
   }
   function unitsOf(subjectId) {
