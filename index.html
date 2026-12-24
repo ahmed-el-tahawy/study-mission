@@ -3058,7 +3058,7 @@ window.SEED_CURRICULUM = {
 
   /* ---------------- forum ---------------- */
   function forumSubjOptions(sel) {
-    return '<option value="">كل المواد</option>' + DB.subjects().map(function (x) {
+    return '<option value="">كل المواد</option>' + (db.subjects || []).map(function (x) {
       return '<option value="' + x.id + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     }).join('');
   }
@@ -3086,7 +3086,7 @@ window.SEED_CURRICULUM = {
       : '<button class="btn" data-action="forum-new-toggle" style="width:100%;margin-bottom:12px">اكتب موضوع جديد</button>';
     var chips = '<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0 4px">' +
       '<button class="pill ' + (st.subj ? '' : 'gold') + '" data-action="forum-subj" data-id="">الكل</button>' +
-      DB.subjects().map(function (x) {
+      (db.subjects || []).map(function (x) {
         return '<button class="pill ' + (st.subj === x.id ? 'gold' : '') + '" data-action="forum-subj" data-id="' + x.id + '">' + esc(x.name) + '</button>';
       }).join('') + '</div>';
     var list = rows === null ? '<div class="card center"><div class="muted small">بنجيب المواضيع…</div></div>'
