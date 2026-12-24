@@ -3112,7 +3112,7 @@ window.SEED_CURRICULUM = {
     if (!id) { location.hash = '#/forum'; return; }
     var st = ui.topic || {};
     if (st.id !== id) { st = { id: id, data: null, at: 0, editing: false }; ui.topic = st; }
-    if (!st.data || (st.at && Date.now() - st.at > 8000)) {
+    if (!st.data || !st.at || Date.now() - st.at > 8000) {
       if (!st.fetching) {
         st.fetching = true;
         DB.forumTopic(id).then(function (d) {
