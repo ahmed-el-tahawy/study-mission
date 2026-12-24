@@ -1106,7 +1106,7 @@ window.SEED_CURRICULUM = {
       subscriptions: [], payment_requests: [],
       quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], prefs: { muted: [] },
       points_events: [], challenges: [], sessions: [],
-      settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: true, free_window: null, student_cap: 100 },
+      settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: false, free_window: null, student_cap: 100 },
       audit: []
     };
   }
@@ -1660,6 +1660,12 @@ window.SEED_CURRICULUM = {
     ]).then(function (res) {
       db = normalize({ tracks: res[0] || [], subjects: res[1] || [], settings: res[2] || [] });
       return db;
+    }).then(function (out) {
+      var h = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+      if (!currentUser() && ['signup', 'login', 'book', 'landing', 'pricing', 'terms', 'privacy', 'refund'].indexOf(h) > -1) {
+        setTimeout(route, 0);
+      }
+      return out;
     }).catch(function () { return db; });
   }
 
@@ -1748,7 +1754,7 @@ window.SEED_CURRICULUM = {
       var st = tasks.filter(function (t) { return t.subject && t.subject.id === s.id; });
       var sd = st.filter(function (t) { return t.status === 'done'; }).length;
       return { subject: s, total: st.length, done: sd, pct: st.length ? Math.round(sd / st.length * 100) : 0 };
-    });
+    }).filter(function (x) { return x.total > 0; });
 
     return {
       user: u, profile: pr, track: tr, plan: plan, tasks: tasks,
@@ -2486,9 +2492,21 @@ window.SEED_CURRICULUM = {
     return f >= iso ? f : null;
   }
   function freeOrTrial() { var fw = freeWindow(); var c = DB.settings(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم'; }
-  /* banner removed on the user's request; trial_mode and the free window are unchanged */
+  /* payment opens only after the admin's free-until date; collection numbers live inside the account */
+  function payOpen() { return !freeWindow(); }
+  function payStartsOn() { var fw = freeWindow(); return fw ? addDays(fw, 1) : null; }
+  function payLine() {
+    var c = DB.settings();
+    if (freeWindow()) {
+      return 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. ' +
+        'من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.';
+    }
+    return 'الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم، والدفع بفودافون كاش من جوّه حسابك.';
+  }
+  /* the trial strip is off unless the admin turns it on */
   function trialStrip() {
-    return '';
+    if (!trialOn()) return '';
+    return '<div class="trial-strip">' + esc(TRIAL) + '</div>';
   }
   function waLink(msg) {
     return 'https://wa.me/' + WA_NUMBER + (msg ? '?text=' + encodeURIComponent(msg) : '');
@@ -2547,7 +2565,9 @@ window.SEED_CURRICULUM = {
     var items = [
       ['المنصة دي دروس ولا تنظيم مذاكرة؟', 'تنظيم مذاكرة ومهام ومتابعة تقدم، مش بديل عن المدرسة أو الدروس.'],
       ['بكام الاشتراك؟', (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
-      ['أدفع إزاي؟', 'فودافون كاش، وبتبعت صورة إثبات التحويل من داخل حسابك وبنفعّل اشتراكك يدوياً.'],
+      ['أدفع إزاي؟', payOpen()
+        ? 'فودافون كاش من جوّه حسابك: بتبعت رقم العملية وصورة التحويل من صفحة الاشتراك، وبنفعّل اشتراكك يدوياً.'
+        : 'مش محتاج تدفع دلوقتي — المنصة مجانية لحد ' + fmtDate(freeWindow()) + '. الدفع بفودافون كاش من جوّه حسابك بعد كده.'],
       ['فيه خصم تلقائي؟', 'لا، التجديد يدوي كل ' + ar(c.days) + ' يوم.'],
       ['لو عايز أسترد فلوسي؟', 'استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.'],
       ['نسيت كلمة السر أعمل إيه؟', 'دوس «نسيت كلمة السر؟» في صفحة الدخول واطلب إعادة التعيين واتساب.']
@@ -2691,7 +2711,11 @@ window.SEED_CURRICULUM = {
         '<button class="link" data-action="nav" data-route="landing">‹ الرئيسية</button>' +
       '</div>' +
       '<h1 style="margin:0 0 12px">احجز مقعدك — دفعة يناير</h1>' +
+      '<div class="card"><div class="row between"><b style="font-size:13px">مقاعد دفعة يناير</b>' +
+      '<span class="pill purple" id="jan-seats">١٠٠ مقعد</span></div>' +
+      '<p class="hint" id="jan-note" style="margin:6px 0 0">المقاعد بتتحسب من عدد الحجوزات المقبولة فعلاً.</p></div>' +
       body + '</div>';
+    fillJanSeats();
   }
 
   /* ---------------- forgot password ---------------- */
@@ -2939,7 +2963,9 @@ window.SEED_CURRICULUM = {
               tracks.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
               '</select></label>'
             : '<label class="field"><span>المسار الدراسي</span>' +
-              '<div class="input" style="opacity:.7">بنجهّز المسارات…</div></label>') +
+              '<div class="input" id="tracks-wait" style="opacity:.7">بنجهّز المسارات…</div></label>' +
+              '<p class="hint" id="tracks-err" style="display:none;color:var(--red)">مقدرناش نحمّل المسارات. اتأكد من النت وجرّب تاني.</p>' +
+              '<button type="button" class="btn ghost sm" id="tracks-retry" style="display:none;margin:0 0 10px" data-action="retry-tracks">جرّب تاني</button>') +
           '<label class="field" id="spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="spec-pick"></select></label>'
         : '') +
       '<label class="field"><span>كلمة السر</span>' +
@@ -2971,7 +2997,33 @@ window.SEED_CURRICULUM = {
     if (reg) {
       var tp = document.getElementById('track-pick');
       if (tp) fillSpecialties(tp.value);
+      else setTimeout(function () {
+        if (document.getElementById('track-pick')) return;
+        var wait = document.getElementById('tracks-wait');
+        if (wait) wait.style.display = 'none';
+        var err = document.getElementById('tracks-err'), rb = document.getElementById('tracks-retry');
+        if (err) err.style.display = 'block';
+        if (rb) rb.style.display = 'inline-block';
+      }, 2000);
+      syncAuthBtn();
     }
+  }
+
+  /* the create button stays disabled until every field is filled, the password is confirmed and the terms are accepted */
+  function syncAuthBtn() {
+    var f = document.getElementById('auth-form');
+    var btn = document.getElementById('auth-submit');
+    if (!f || !btn) return;
+    if (ui.authMode !== 'register') { btn.disabled = false; return; }
+    var phone = (f.querySelector('[name=phone]') || {}).value || '';
+    var name = (f.querySelector('[name=name]') || {}).value || '';
+    var track = (f.querySelector('[name=track_id]') || {}).value || '';
+    var spec = (f.querySelector('[name=specialty_id]') || {}).value || '';
+    var p1 = (f.querySelector('[name=password]') || {}).value || '';
+    var p2 = (f.querySelector('[name=password2]') || {}).value || '';
+    var terms = f.querySelector('[name=terms]');
+    var ok = validPhone(phone) && String(name).trim().length >= 3 && track && p1.length >= 6 && p1 === p2 && terms && terms.checked;
+    btn.disabled = !ok;
   }
 
   function fillSpecialties(trackId) {
@@ -3416,8 +3468,11 @@ window.SEED_CURRICULUM = {
       '<li>كل دروس مسارك ومواعيدها</li>' +
       '</ul></div>';
 
-    var nums = (cfg.vodafone_cash || []).filter(Boolean);
-    var instr = '<div class="card">' +
+    var nums = payOpen() ? (cfg.vodafone_cash || []).filter(Boolean) : [];
+    var instr = !payOpen() ? '<div class="card">' +
+      '<b style="font-size:13px">الدفع بفودافون كاش — من ' + fmtDate(payStartsOn()) + '</b>' +
+      '<p class="muted small" style="margin:8px 0 0">مش مطلوب منك أي تحويل دلوقتي. المنصة مجانية لحد ' + fmtDate(freeWindow()) +
+      '، وأرقام التحصيل هتظهر هنا جوّه حسابك من ' + fmtDate(payStartsOn()) + '.</p></div>' : '<div class="card">' +
       '<b style="font-size:13px">١. حوّل ' + ar(cfg.price) + ' جنيه على فودافون كاش</b>' +
       '<div class="stack" style="margin-top:10px">' +
       (nums.length ? nums.map(function (n) {
@@ -3430,7 +3485,7 @@ window.SEED_CURRICULUM = {
       '<p class="hint">حوّل المبلغ بالظبط ' + ar(cfg.price) + ' جنيه من رقمك، وخد رقم العملية من رسالة التحويل.</p>' +
       '</div>';
 
-    var form = st.active ? '' : '<div class="card">' +
+    var form = (st.active || !payOpen()) ? '' : '<div class="card">' +
       '<b style="font-size:13px">٢. ارجع هنا وابعت صورة التحويل ورقم العملية</b>' +
       '<form id="pay-form" style="margin-top:12px">' +
       '<label class="field"><span>طريقة التحويل</span><select class="input" name="method">' +
@@ -3468,21 +3523,22 @@ window.SEED_CURRICULUM = {
     var titles = { pricing: 'الأسعار', terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' };
     var content = {
       pricing:
-        '<div class="card"><b>السعر</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') +
-          ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
-        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل على واتساب الدعم. الإدارة بتراجع التحويل وتفعّل الاشتراك يدوياً خلال ٢٤ ساعة.</p>' +
-          '<p class="hint">أرقام فودافون كاش بتظهر جوه حسابك في صفحة الاشتراك بعد ما تسجل، ومفيش وسيلة دفع غيرها.</p></div>' +
-        '<div class="card"><b>حوّل على فودافون كاش</b>' +
-          '<div class="list-row" style="margin-top:8px"><div class="grow"><b dir="ltr" style="text-align:end">01043133649</b>' +
-          '<span>فودافون كاش</span></div>' +
-          '<button class="btn sm soft" data-action="copy" data-value="01043133649">انسخ</button></div>' +
-          '<ul class="muted small" style="margin:10px 0 0;padding-inline-start:18px;line-height:2">' +
-          '<li>١. حوّل ' + ar(cfg.price) + ' جنيه على الرقم اللي فوق من رقمك.</li>' +
-          '<li>٢. خد رقم العملية من رسالة التحويل، وابعتها مع صورة التحويل على واتساب الدعم.</li>' +
-          '<li>٣. التفعيل يدوي خلال ٢٤ ساعة من مراجعة التحويل.</li>' +
-          '</ul>' +
-          '<p class="hint">مفيش وسيلة دفع غير فودافون كاش. وأرقام التحصيل التانية بتظهر جوه حسابك بعد التسجيل.</p></div>' +
-        '<div class="card"><b>الدفعة الأولى</b><p class="muted small">دفعة يناير: ١٠٠ طالب كحد أقصى من تانية بكالوريا، وفي فبراير هنكبّر العدد.</p></div>' +
+        '<div class="card"><b>السعر</b><p class="muted small">' +
+          (freeWindow()
+            ? 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.'
+            : ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.') +
+          ' مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
+        '<div class="card"><b>دلوقتي إيه المطلوب منك</b><p class="muted small">' +
+          (freeWindow()
+            ? 'كل اللي تعمله إنك تحجز مقعدك في دفعة يناير وتعمل حسابك — من غير أي دفع. الاشتراك بيبدأ من ' + fmtDate(payStartsOn()) + '.'
+            : 'احجز مقعدك واعمل حسابك، وبعدها فعّل اشتراكك بفودافون كاش من جوّه حسابك.') + '</p></div>' +
+        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">الدفع بفودافون كاش بس. أرقام التحصيل بتظهر جوّه حسابك في صفحة الاشتراك بعد ما تسجل' +
+          (payOpen() ? '.' : '، من ' + fmtDate(payStartsOn()) + '.') +
+          ' مفيش تحويل على أي رقم بره حسابك.</p>' +
+          '<p class="hint">مفيش وسيلة دفع غير فودافون كاش.</p></div>' +
+        '<div class="card"><b>دفعة يناير</b><p class="muted small">دفعة يناير: ١٠٠ مقعد كحد أقصى من تانية بكالوريا، وفي فبراير هنكبّر العدد.</p>' +
+          '<div class="row between" style="margin-top:10px"><span class="pill purple" id="jan-seats">١٠٠ مقعد</span></div>' +
+          '<p class="hint" id="jan-note">المقاعد بتتحسب من عدد الحجوزات المقبولة فعلاً.</p></div>' +
         '<h2 style="font-size:15px;margin:20px 0 10px">أسئلة شائعة</h2>' + faqBlock() +
         '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
         '<p class="hint center">سعر واحد لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>',
@@ -3490,7 +3546,11 @@ window.SEED_CURRICULUM = {
         '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
         '<div class="card"><b>موافقة ولي الأمر</b><p class="muted small">المنصة للطلاب من سن ١٥ سنة. لو عمرك أقل من ١٨ سنة، لازم ولي أمرك يكون موافق على فتح الحساب والاشتراك، وإنت بتقرّ بده وقت التسجيل. ولي الأمر يقدر يطلب حذف الحساب في أي وقت من واتساب الدعم.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
-        '<div class="card"><b>الاشتراك</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
+        '<div class="card"><b>الفترة المجانية والاشتراك</b><p class="muted small">' +
+          (freeWindow()
+            ? 'المنصة مجانية للكل لحد ' + fmtDate(freeWindow()) + '، ومفيش أي مبلغ مستحق قبل التاريخ ده. من ' + fmtDate(payStartsOn()) + ' الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.'
+            : 'الاشتراك ' + ar(cfg.price) + ' جنيه كل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل.') +
+          ' الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
         '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
         '<div class="card"><b>الاسترداد</b><p class="muted small">استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.</p></div>' +
         '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس ومواعيدها في الخطة، وأسئلة الاختبارات التدريبية. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
@@ -3520,6 +3580,7 @@ window.SEED_CURRICULUM = {
       ' · واتساب الدعم: ' + DB.formatPhone(WA_NUMBER) + '</p>' +
       '<p class="hint">آخر تحديث للصفحة: ' + fmtDate(DB.today()) + '</p></div>';
     content = content + legalFoot;
+    if (kind === 'pricing') setTimeout(fillJanSeats, 0);
     var u = current();
     var head = (u
       ? '<button class="link" data-action="back">‹ رجوع</button>'
@@ -3761,11 +3822,11 @@ window.SEED_CURRICULUM = {
         '<label class="field"><span>مجاني للكل لحد (تاريخ — سيبها فاضية عشان تقفل الفترة المجانية)</span>' +
         '<input class="input" name="free_window" type="date" value="' + esc(cfg.free_window || '') + '" dir="ltr"></label>' +
         '<label class="check"><input type="checkbox" name="trial_mode"' + (cfg.trial_mode !== false ? ' checked' : '') + '>' +
-        '<span>شريط «نسخة تجريبية» ظاهر، وصفحة الأسعار بتقول إن الدفع مش مفعّل. اقفله عند الإطلاق.</span></label>' +
+        '<span>شريط «نسخة تجريبية»: مقفول = مفيش شريط في أي صفحة (الوضع الحالي). مفتوح = شريط بالنص ده في الصفحات العامة وداخل الحساب.</span></label>' +
         '<button class="btn" type="submit">حفظ</button>' +
         '<p class="hint">الأرقام دي هي اللي بتظهر للطالب في صفحة الدفع. مفيش رقم متظبط لحد ما تكتبه.</p>' +
       '</form>' +
-      '<p class="hint" style="margin-top:12px">صفحات الشروط والاسترداد والخصوصية مسودة — راجعها قبل الإطلاق.</p>';
+      '<p class="hint" style="margin-top:12px">الشروط والخصوصية والاسترداد منشورة ومؤرخة ٢٤ ديسمبر ٢٠٢٦ — مش مسودة.</p>';
   }
 
   function adminContent() {
@@ -4473,6 +4534,7 @@ window.SEED_CURRICULUM = {
       });
       return;
     }
+    if (a === 'retry-tracks') { DB.loadPublic().then(function () { route(); }); return; }
     if (a === 'ask-reject') { ui.rejectId = el.getAttribute('data-id'); viewAdmin(); return; }
     if (a === 'cancel-reject') { ui.rejectId = null; viewAdmin(); return; }
   });
@@ -4760,11 +4822,7 @@ window.SEED_CURRICULUM = {
       });
     }
     if (e.target.id === 'track-pick') { fillSpecialties(e.target.value); return; }
-    if (e.target.id === 'terms-check') {
-      var sb = document.getElementById('auth-submit');
-      if (sb) sb.disabled = !e.target.checked;
-      return;
-    }
+    if (e.target.form && e.target.form.id === 'auth-form') { syncAuthBtn(); return; }
     if (e.target.id === 'set-track') {
       refillSettingsSpecialties(e.target.value);
       return;
