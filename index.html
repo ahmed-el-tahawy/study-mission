@@ -1062,6 +1062,7 @@ window.SEED_CURRICULUM = {
   var session = null;
   var db = null;
   var onData = null;
+  var access = null;   /* the server's answer about this account's access; never rendered */
 
   /* ---------------- helpers ---------------- */
   function uid(p) {
@@ -1271,6 +1272,13 @@ window.SEED_CURRICULUM = {
     return d;
   }
 
+  function loadAccess() {
+    if (!session || !session.access_token) { access = null; return Promise.resolve(null); }
+    return request('/rest/v1/rpc/my_access', { method: 'POST', body: {} })
+      .then(function (r) { access = (r && r.active) ? r : null; return access; })
+      .catch(function () { access = null; return null; });
+  }
+
   function loadAll() {
     var names = Object.keys(TABLES);
     return Promise.all(names.map(function (n) {
@@ -1279,8 +1287,8 @@ window.SEED_CURRICULUM = {
       var raw = {};
       names.forEach(function (n, i) { raw[n] = results[i] || []; });
       db = normalize(raw);
-      return db;
-    });
+      return loadAccess();
+    }).then(function () { return db; });
   }
 
   function reload(names) {
@@ -1519,6 +1527,32 @@ window.SEED_CURRICULUM = {
         if (/not_a_student/.test(m)) return { error: 'الحساب ده مش طالب.' };
         return { error: 'كلمة السر ماتغيرتش. جرّب تاني.' };
       });
+  }
+
+  function freeAccessList() {
+    return request('/rest/v1/rpc/admin_free_access_list', { method: 'POST', body: {} })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; })
+      .catch(function () { return []; });
+  }
+
+  function grantFreeAccess(userId, phone) {
+    return request('/rest/v1/rpc/admin_grant_free_access', {
+      method: 'POST',
+      body: { p_user: userId, p_phone: String(phone || '') }
+    }).then(function () { return { ok: true }; })
+      .catch(function (e) {
+        var m = (e && e.message) || '';
+        if (/phone_mismatch/.test(m)) return { error: 'الرقم مش مطابق لرقم الطالب. اتأكد منه الأول.' };
+        if (/not_a_student/.test(m)) return { error: 'الحساب ده مش طالب.' };
+        if (/not_allowed/.test(m)) return { error: 'مش مسموحلك تعمل ده.' };
+        return { error: 'الدخول المجاني ماتفعّلش. جرّب تاني.' };
+      });
+  }
+
+  function revokeFreeAccess(userId) {
+    return request('/rest/v1/rpc/admin_revoke_free_access', { method: 'POST', body: { p_user: userId } })
+      .then(function () { return { ok: true }; })
+      .catch(function () { return { error: 'ماتلغاش. جرّب تاني.' }; });
   }
 
   function logout() {
@@ -1967,6 +2001,13 @@ window.SEED_CURRICULUM = {
 
   function subscriptionState(userId) {
     var sub = activeSubscription(userId);
+    /* an account opened by hand answers as a normal month: no label, no special case in the UI */
+    if (!sub && access && access.active && session && session.user && userId === session.user.id) {
+      sub = {
+        id: 'access', user_id: userId, status: access.trial ? 'trial' : 'active',
+        starts_on: null, ends_on: access.ends_on, created_at: null
+      };
+    }
     var pending = db.payment_requests.find(function (p) {
       return p.user_id === userId && p.status === 'pending';
     });
@@ -2244,6 +2285,7 @@ window.SEED_CURRICULUM = {
     setAlias: setAlias, leaderboard: leaderboard,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
+    freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     challenges: challenges, challengeProgress: challengeProgress, challengeStandings: challengeStandings,
     createChallenge: createChallenge, setChallengePublished: setChallengePublished, deleteChallenge: deleteChallenge
   };
@@ -2259,7 +2301,7 @@ window.SEED_CURRICULUM = {
 
   var app = document.getElementById('app');
   var ui = { tab: 'login', day: null, authMode: 'login', subjectId: null, adminTab: 'students', receiptData: null,
-    board: null, chals: null, chStd: null, std: {} };
+    board: null, chals: null, chStd: null, std: {}, freeList: null, freeId: null };
   var PRICE = 20;
 
   /* ---------------- helpers ---------------- */
@@ -3208,6 +3250,13 @@ window.SEED_CURRICULUM = {
   function adminStudents() {
     var st = DB.adminStats();
     var list = DB.students();
+    if (!ui.freeList) {
+      ui.freeList = [];
+      DB.freeAccessList().then(function (rows) {
+        ui.freeList = rows;
+        if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
+      });
+    }
     return '<div class="grid-3">' +
       '<div class="stat"><b>' + ar(st.students) + '</b><span>طالب</span></div>' +
       '<div class="stat"><b>' + ar(st.active) + '</b><span>حساب شغال</span></div>' +
@@ -3220,17 +3269,35 @@ window.SEED_CURRICULUM = {
 
   function studentRow(s) {
     var open = ui.pwId === s.id;
+    var granted = (ui.freeList || []).some(function (x) { return x.user_id === s.id; });
+    var grantOpen = ui.freeId === s.id;
     return '<div class="list-row" data-name="' + esc(s.name) + '" data-phone="' + esc(s.phone) + '">' +
       '<div class="avatar" style="width:38px;height:38px">' + esc(initials(s.name)) + '</div>' +
       '<div class="grow"><b>' + esc(s.name) + ' ' + (s.demo ? '<span class="badge-demo">تجريبي</span>' : '') + '</b>' +
       '<span>' + esc(s.phone) + ' · ' + ar(s.done) + ' من ' + ar(s.total) + ' درس · ' + ar(s.pct) + '٪</span></div>' +
       '<div style="text-align:end;display:grid;gap:6px">' +
       '<span class="pill ' + (s.status === 'active' ? 'green' : 'red') + '">' + (s.status === 'active' ? 'شغال' : 'موقوف') + '</span>' +
-      '<span class="pill ' + (s.subActive ? 'purple' : 'red') + '">' + (s.subActive ? 'اشتراك لحد ' + fmtShort(s.subEnd) : 'مش مفعّل') + '</span>' +
+      '<span class="pill ' + (s.subActive ? 'purple' : (granted ? 'gold' : 'red')) + '">' +
+      (s.subActive ? 'اشتراك لحد ' + fmtShort(s.subEnd) : (granted ? 'دخول مجاني' : 'مش مفعّل')) + '</span>' +
       '<button class="btn sm ' + (s.status === 'active' ? 'danger' : 'ok') + '" data-action="student-status" data-id="' + s.id + '" ' +
       'data-status="' + (s.status === 'active' ? 'suspended' : 'active') + '">' +
       (s.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
-      '<button class="btn sm ghost" data-action="pw-reset" data-id="' + s.id + '">كلمة السر</button></div></div>' +
+      '<button class="btn sm ghost" data-action="pw-reset" data-id="' + s.id + '">كلمة السر</button>' +
+      (granted
+        ? '<button class="btn sm danger" data-action="free-toggle" data-id="' + s.id + '">إلغاء الدخول المجاني</button>'
+        : '<button class="btn sm ghost" data-action="free-toggle" data-id="' + s.id + '">دخول مجاني</button>') +
+      '</div></div>' +
+      (grantOpen
+        ? '<div class="card" style="border-color:rgba(201,168,106,.4);margin-top:8px">' +
+          '<b style="font-size:13.5px">دخول مجاني لـ <span class="gold">' + esc(s.name) + '</span></b>' +
+          '<p class="hint">الحساب هيفتح كأنه مشترك شغال، من غير أي علامة أو إشعار يشوفه الطالب. مبيخلصش بمدة — بيفضل شغال لحد ما تلغيه من هنا. اتأكد من الرقم الأول: <b dir="ltr">' + esc(s.phone) + '</b></p>' +
+          '<form data-form="free-grant" data-id="' + s.id + '">' +
+          '<label class="field"><span>اكتب رقم الموبايل للتأكيد</span>' +
+          '<input class="input" name="phone_confirm" inputmode="numeric" dir="ltr" style="text-align:end" placeholder="01xxxxxxxxx" required></label>' +
+          '<div class="row" style="gap:8px"><button class="btn sm" type="submit">افتح الدخول المجاني</button>' +
+          '<button class="btn sm ghost" type="button" data-action="free-cancel">إلغاء</button></div>' +
+          '</form></div>'
+        : '') +
       (open
         ? '<div class="card" style="border-color:rgba(201,168,106,.4);margin-top:8px">' +
           '<b style="font-size:13.5px">كلمة سر جديدة لـ <span class="gold">' + esc(s.name) + '</span></b>' +
@@ -3848,7 +3915,25 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (a === 'focus-stop') { focusStop(); return; }
-    if (a === 'pw-reset') { ui.pwId = ui.pwId === el.getAttribute('data-id') ? null : el.getAttribute('data-id'); viewAdmin(); return; }
+    if (a === 'pw-reset') { ui.pwId = ui.pwId === el.getAttribute('data-id') ? null : el.getAttribute('data-id'); ui.freeId = null; viewAdmin(); return; }
+    if (a === 'free-toggle') {
+      var fid = el.getAttribute('data-id');
+      var has = (ui.freeList || []).some(function (x) { return x.user_id === fid; });
+      if (has) {
+        if (!window.confirm('تلغي الدخول المجاني للحساب ده؟')) return;
+        DB.revokeFreeAccess(fid).then(function (r) {
+          ui.freeList = null;
+          toast(r && r.error ? r.error : 'الدخول المجاني اتلغى');
+          viewAdmin();
+        });
+      } else {
+        ui.freeId = ui.freeId === fid ? null : fid;
+        ui.pwId = null;
+        viewAdmin();
+      }
+      return;
+    }
+    if (a === 'free-cancel') { ui.freeId = null; viewAdmin(); return; }
     if (a === 'pw-cancel') { ui.pwId = null; viewAdmin(); return; }
     if (a === 'logout') { DB.logout(); ui.authMode = 'login'; ui.pwId = null; location.hash = '#/login'; return; }
     if (a === 'toggle') {
@@ -4114,6 +4199,19 @@ window.SEED_CURRICULUM = {
         if (r && r.error) { toast(r.error); return; }
         ui.chStd = null;
         toast('اتعمل التحدي — انشره لما تكون جاهز');
+        viewAdmin();
+      });
+      return;
+    }
+    if (kind === 'free-grant') {
+      var gid = f.getAttribute('data-id');
+      var gs = DB.students().filter(function (x) { return x.id === gid; })[0];
+      if (!gs) { toast('الطالب مش موجود.'); return; }
+      DB.grantFreeAccess(gid, String(fd.get('phone_confirm') || '')).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        ui.freeId = null;
+        ui.freeList = null;
+        toast('الدخول المجاني اتفعّل لـ ' + gs.name);
         viewAdmin();
       });
       return;
