@@ -1628,6 +1628,58 @@ window.SEED_CURRICULUM = {
   function leaveQueue() {
     return request('/rest/v1/rpc/leave_queue', { method: 'POST', body: {} }).catch(function () { return { ok: true }; });
   }
+  function forumErr(e) {
+    var m = (e && e.message) || '';
+    if (/rate_limited/.test(m)) return 'بتبعت كتير بسرعة. استنى شوية وجرّب تاني.';
+    if (/empty/.test(m)) return 'اكتب العنوان والكلام.';
+    if (/title_long/.test(m)) return 'العنوان طويل — خليه أقصر.';
+    if (/body_long/.test(m)) return 'الكلام طويل — اختصره شوية.';
+    if (/closed/.test(m)) return 'الموضوع ده مقفول، مفيش ردود جديدة.';
+    if (/not_yours/.test(m)) return 'ده مش موضوعك.';
+    if (/missing/.test(m)) return 'مش لاقيين الحاجة دي.';
+    if (/forbidden/.test(m)) return 'الحاجة دي للإدارة بس.';
+    return m || 'حصلت مشكلة. جرّب تاني.';
+  }
+  function forumList(subjectId) {
+    return request('/rest/v1/rpc/forum_list', { method: 'POST', body: { p_subject: subjectId || null } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumTopic(id) {
+    return request('/rest/v1/rpc/forum_topic', { method: 'POST', body: { p_id: id } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumSaveTopic(id, title, body, subjectId) {
+    return request('/rest/v1/rpc/forum_topic_save', { method: 'POST', body: { p_id: id || null, p_title: title, p_body: body, p_subject: subjectId || null } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumDeleteTopic(id) {
+    return request('/rest/v1/rpc/forum_topic_delete', { method: 'POST', body: { p_id: id } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumReplySave(topicId, body) {
+    return request('/rest/v1/rpc/forum_reply_save', { method: 'POST', body: { p_topic: topicId, p_body: body } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumReplyDelete(id) {
+    return request('/rest/v1/rpc/forum_reply_delete', { method: 'POST', body: { p_id: id } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumReport(kind, id, reason) {
+    return request('/rest/v1/rpc/forum_report', { method: 'POST', body: { p_kind: kind, p_id: id, p_reason: reason || null } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumAdminList() {
+    return request('/rest/v1/rpc/forum_admin_list', { method: 'POST', body: {} })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumAdminReports() {
+    return request('/rest/v1/rpc/forum_admin_reports', { method: 'POST', body: {} })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
+  function forumAdminAction(kind, id, action) {
+    return request('/rest/v1/rpc/forum_admin_action', { method: 'POST', body: { p_kind: kind, p_id: id, p_action: action } })
+      .catch(function (e) { return { error: forumErr(e) }; });
+  }
   function markSuggestion(id, status) {
     return request('/rest/v1/suggestions?id=eq.' + id, {
       method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
@@ -2479,6 +2531,9 @@ window.SEED_CURRICULUM = {
     attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
     updateProfile: updateProfile, setMyLanguage: setMyLanguage, addSuggestion: addSuggestion, suggestionsList: suggestionsList, markSuggestion: markSuggestion,
+    forumList: forumList, forumTopic: forumTopic, forumSaveTopic: forumSaveTopic, forumDeleteTopic: forumDeleteTopic,
+    forumReplySave: forumReplySave, forumReplyDelete: forumReplyDelete, forumReport: forumReport,
+    forumAdminList: forumAdminList, forumAdminReports: forumAdminReports, forumAdminAction: forumAdminAction,
     createDuel: createDuel, duelInfo: duelInfo, submitDuel: submitDuel, myDuels: myDuels, joinQueue: joinQueue, queuePoll: queuePoll, leaveQueue: leaveQueue, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
@@ -3001,6 +3056,172 @@ window.SEED_CURRICULUM = {
       '<button class="btn ghost" data-action="nav" data-route="duels" style="width:100%;margin-top:12px">‹ كل التحديات</button>');
   }
 
+  /* ---------------- forum ---------------- */
+  function forumSubjOptions(sel) {
+    return '<option value="">كل المواد</option>' + DB.subjects().map(function (x) {
+      return '<option value="' + x.id + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+    }).join('');
+  }
+
+  function viewForum() {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    var st = ui.forum || (ui.forum = { rows: null, at: 0, subj: null, showNew: false });
+    if (!st.at || Date.now() - st.at > 8000) {
+      st.at = Date.now();
+      DB.forumList(st.subj).then(function (rows) {
+        st.rows = rows && rows.error ? [] : (rows || []);
+        st.err = rows && rows.error ? rows.error : null;
+        if ((location.hash || '').indexOf('#/forum') === 0) viewForum();
+      });
+    }
+    var rows = st.rows;
+    var newForm = st.showNew
+      ? '<div class="card"><form id="forum-topic-form">' +
+        '<label class="field"><span>العنوان</span><input class="input" name="title" maxlength="140" required placeholder="مثال: مش فاهم درس الاتزان الكيميائي"></label>' +
+        '<label class="field"><span>الكلام</span><textarea class="input" name="body" rows="4" maxlength="4000" required placeholder="اكتب سؤالك بالتفصيل"></textarea></label>' +
+        '<label class="field"><span>المادة (اختياري)</span><select class="input" name="subject">' + forumSubjOptions(null) + '</select></label>' +
+        '<div class="row" style="gap:8px"><button class="btn" type="submit" style="flex:1">انشر</button>' +
+        '<button class="btn ghost" type="button" data-action="forum-new-toggle" style="flex:1">إلغاء</button></div></form></div>'
+      : '<button class="btn" data-action="forum-new-toggle" style="width:100%;margin-bottom:12px">اكتب موضوع جديد</button>';
+    var chips = '<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0 4px">' +
+      '<button class="pill ' + (st.subj ? '' : 'gold') + '" data-action="forum-subj" data-id="">الكل</button>' +
+      DB.subjects().map(function (x) {
+        return '<button class="pill ' + (st.subj === x.id ? 'gold' : '') + '" data-action="forum-subj" data-id="' + x.id + '">' + esc(x.name) + '</button>';
+      }).join('') + '</div>';
+    var list = rows === null ? '<div class="card center"><div class="muted small">بنجيب المواضيع…</div></div>'
+      : rows.length ? '<div class="stack">' + rows.map(function (t) {
+          return '<div class="card tight" data-action="forum-open" data-id="' + t.id + '" style="cursor:pointer">' +
+            '<div class="row between"><b class="small">' + esc(t.title) + '</b>' +
+            (t.status === 'closed' ? '<span class="pill red">مقفول</span>' : (t.replies ? '<span class="pill">' + ar(t.replies) + ' رد</span>' : '')) + '</div>' +
+            '<p class="muted small" style="margin:6px 0 0">' + esc(t.body) + (String(t.body || '').length >= 240 ? '…' : '') + '</p>' +
+            '<div class="muted tiny" style="margin-top:6px">' + esc(t.author || 'طالب') + (t.track ? ' · ' + esc(t.track) : '') +
+            (t.subject ? ' · ' + esc(t.subject) : '') + ' · ' + (t.updated_at ? fmtStamp(t.updated_at) : '') + '</div></div>';
+        }).join('') + '</div>'
+        : '<div class="card"><div class="empty">مفيش مواضيع لسه. ابدأ أول واحد.</div></div>';
+    shell('forum',
+      '<button class="link" data-action="nav" data-route="home">‹ الرئيسية</button>' +
+      '<h1 style="margin-top:8px">المنتدى</h1>' +
+      '<div class="card" style="margin-bottom:12px"><p class="muted small" style="margin:0">اسأل، ساعد غيرك، وشارك اللي فهمته. ممنوع أي كلام مسيء أو شخصي — أي موضوع مخالف بيتشال، وكل بلاغ بيتراجع. اسمك ومسارك بس اللي بيظهروا.</p></div>' +
+      newForm + chips + list);
+  }
+
+  function viewTopic(id) {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    if (!id) { location.hash = '#/forum'; return; }
+    var st = ui.topic || {};
+    if (st.id !== id) { st = { id: id, data: null, at: 0, editing: false }; ui.topic = st; }
+    if (!st.data || (st.at && Date.now() - st.at > 8000)) {
+      if (!st.fetching) {
+        st.fetching = true;
+        DB.forumTopic(id).then(function (d) {
+          st.fetching = false;
+          if (d && d.error) { st.data = null; st.error = d.error; }
+          else { st.data = d; st.error = null; }
+          st.at = Date.now();
+          if ((location.hash || '').indexOf('#/forum/') === 0) viewTopic(id);
+        });
+      }
+      if (!st.data) { shell('forum', '<div class="card center"><div class="muted small">بنجيب الموضوع…</div></div>'); return; }
+    }
+    if (st.error) {
+      shell('forum', '<button class="link" data-action="nav" data-route="forum">‹ المنتدى</button>' +
+        '<div class="card" style="margin-top:10px"><div class="empty">' + esc(st.error) + '</div></div>');
+      return;
+    }
+    var t = st.data;
+    var head = st.editing
+      ? '<div class="card"><form id="forum-edit-form" data-id="' + esc(t.id) + '">' +
+        '<label class="field"><span>العنوان</span><input class="input" name="title" maxlength="140" value="' + esc(t.title) + '" required></label>' +
+        '<label class="field"><span>الكلام</span><textarea class="input" name="body" rows="4" maxlength="4000" required>' + esc(t.body) + '</textarea></label>' +
+        '<label class="field"><span>المادة (اختياري)</span><select class="input" name="subject">' + forumSubjOptions(t.subject_id) + '</select></label>' +
+        '<div class="row" style="gap:8px"><button class="btn" type="submit" style="flex:1">احفظ</button>' +
+        '<button class="btn ghost" type="button" data-action="forum-cancel-edit" style="flex:1">إلغاء</button></div></form></div>'
+      : '<div class="card"><div class="row between"><b style="font-size:15px">' + esc(t.title) + '</b>' +
+        (t.status === 'closed' ? '<span class="pill red">مقفول</span>' : (t.hidden ? '<span class="pill red">مخفي</span>' : '')) + '</div>' +
+        '<p style="margin:8px 0 0;font-size:13.5px;white-space:pre-wrap">' + esc(t.body) + '</p>' +
+        '<div class="muted tiny" style="margin-top:8px">' + esc(t.author || 'طالب') + (t.track ? ' · ' + esc(t.track) : '') +
+        (t.subject ? ' · ' + esc(t.subject) : '') + ' · ' + (t.created_at ? fmtStamp(t.created_at) : '') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">' +
+        (t.mine ? '<button class="btn sm ghost" data-action="forum-edit" data-id="' + esc(t.id) + '">تعديل</button>' +
+          '<button class="btn sm ghost" data-action="forum-del-topic" data-id="' + esc(t.id) + '">حذف</button>' : '') +
+        (t.mine ? '' : '<button class="btn sm ghost" data-action="forum-report" data-kind="topic" data-id="' + esc(t.id) + '">بلّغ</button>') +
+        '</div></div>';
+    var replies = (t.replies || []).map(function (r) {
+      return '<div class="card tight" style="margin-top:8px"><p style="margin:0;font-size:13.5px;white-space:pre-wrap">' + esc(r.body) + '</p>' +
+        '<div class="row between" style="margin-top:8px">' +
+        '<span class="muted tiny">' + esc(r.author || 'طالب') + (r.track ? ' · ' + esc(r.track) : '') + ' · ' + (r.created_at ? fmtStamp(r.created_at) : '') + '</span>' +
+        '<span class="row" style="gap:6px">' +
+        (r.mine ? '<button class="btn sm ghost" data-action="forum-del-reply" data-id="' + esc(r.id) + '">حذف</button>' : '') +
+        (r.mine ? '' : '<button class="btn sm ghost" data-action="forum-report" data-kind="reply" data-id="' + esc(r.id) + '">بلّغ</button>') +
+        '</span></div></div>';
+    }).join('');
+    var replyForm = t.status === 'open'
+      ? '<div class="card" style="margin-top:12px"><form id="forum-reply-form" data-id="' + esc(t.id) + '">' +
+        '<label class="field"><span>ردك</span><textarea class="input" name="body" rows="3" maxlength="2000" required placeholder="اكتب ردك"></textarea></label>' +
+        '<button class="btn" type="submit" style="width:100%">رد</button></form></div>'
+      : '<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">الموضوع ده مقفول — مفيش ردود جديدة.</p></div>';
+    shell('forum',
+      '<button class="link" data-action="nav" data-route="forum">‹ المنتدى</button>' +
+      '<h1 style="margin-top:8px">موضوع</h1>' + head +
+      '<div class="sec"><h2>الردود</h2><span class="muted tiny">' + ar((t.replies || []).length) + '</span></div>' +
+      (replies || '<div class="card"><div class="empty">مفيش ردود لسه.</div></div>') + replyForm);
+  }
+
+  function adminForum() {
+    if (!ui.forumAdmin || !ui.forumAdmin.at || Date.now() - ui.forumAdmin.at > 5000) {
+      ui.forumAdmin = { at: Date.now(), topics: [], reports: [] };
+      DB.forumAdminList().then(function (rows) {
+        ui.forumAdmin.topics = rows && !rows.error ? rows : [];
+        if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
+      });
+      DB.forumAdminReports().then(function (rows) {
+        ui.forumAdmin.reports = rows && !rows.error ? rows : [];
+        if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
+      });
+    }
+    var t = ui.forumAdmin.topics || [];
+    var rp = ui.forumAdmin.reports || [];
+    var open = rp.filter(function (r) { return r.status === 'new'; }).length;
+    var stat = function (label, v, cls) { return '<div class="stat"><b class="' + (cls || '') + '">' + ar(v) + '</b><span>' + label + '</span></div>'; };
+    var topicRows = t.length ? t.map(function (x) {
+      var st = x.status === 'hidden' ? '<span class="pill red">مخفي</span>'
+        : x.status === 'deleted' ? '<span class="pill red">محذوف</span>'
+        : x.status === 'closed' ? '<span class="pill gold">مقفول</span>' : '<span class="pill green">مفتوح</span>';
+      return '<div class="card tight"><div class="row between"><b class="small">' + esc(x.title) + '</b>' + st + '</div>' +
+        '<div class="muted tiny" style="margin-top:4px">' + esc(x.author || '') + ' · ' + (x.created_at ? fmtStamp(x.created_at) : '') +
+        ' · ' + ar(x.replies || 0) + ' رد' + (x.reports ? ' · <b>' + ar(x.reports) + ' بلاغ</b>' : '') + '</div>' +
+        '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="btn sm ghost" data-action="forum-open-admin" data-id="' + x.id + '">افتح</button>' +
+        (x.status === 'hidden' || x.status === 'deleted'
+          ? '<button class="btn sm ok" data-action="admin-forum" data-kind="topic" data-id="' + x.id + '" data-act="unhide">رجّعه</button>'
+          : '<button class="btn sm ghost" data-action="admin-forum" data-kind="topic" data-id="' + x.id + '" data-act="hide">اخفي</button>') +
+        (x.status === 'closed'
+          ? '<button class="btn sm ghost" data-action="admin-forum" data-kind="topic" data-id="' + x.id + '" data-act="open">افتح الردود</button>'
+          : '<button class="btn sm ghost" data-action="admin-forum" data-kind="topic" data-id="' + x.id + '" data-act="close">اقفل</button>') +
+        '<button class="btn sm ghost" data-action="admin-forum" data-kind="topic" data-id="' + x.id + '" data-act="delete">احذف</button>' +
+        '</div></div>';
+    }).join('') : '<div class="card"><div class="empty">مفيش مواضيع.</div></div>';
+    var reportRows = rp.length ? rp.map(function (r) {
+      return '<div class="card tight"><div class="row between"><b class="small">' + (r.kind === 'topic' ? 'بلاغ على موضوع' : 'بلاغ على رد') + '</b>' +
+        (r.status === 'new' ? '<span class="pill gold">جديد</span>' : '<span class="pill green">اتشاف</span>') + '</div>' +
+        '<p class="muted small" style="margin:6px 0 0">' + esc(r.excerpt || '') + '</p>' +
+        (r.reason ? '<p class="muted tiny" style="margin:4px 0 0">السبب: ' + esc(r.reason) + '</p>' : '') +
+        '<div class="muted tiny" style="margin-top:4px">من ' + esc(r.reporter || '') + ' · ' + (r.created_at ? fmtStamp(r.created_at) : '') + '</div>' +
+        '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">' +
+        (r.topic_id ? '<button class="btn sm ghost" data-action="forum-open-admin" data-id="' + r.topic_id + '">افتح الموضوع</button>' : '') +
+        (r.kind === 'topic' ? '<button class="btn sm ghost" data-action="admin-forum" data-kind="topic" data-id="' + r.target_id + '" data-act="hide">اخفي الموضوع</button>'
+          : '<button class="btn sm ghost" data-action="admin-forum" data-kind="reply" data-id="' + r.target_id + '" data-act="hide">اخفي الرد</button>') +
+        (r.status === 'new' ? '<button class="btn sm ok" data-action="admin-forum" data-kind="report" data-id="' + r.id + '" data-act="handled">تم</button>' : '') +
+        '</div></div>';
+    }).join('') : '<div class="card"><div class="empty">مفيش بلاغات.</div></div>';
+    return '<div class="grid-3">' + stat('موضوع', t.length) + stat('بلاغ جديد', open) +
+      stat('مخفي أو محذوف', t.filter(function (x) { return x.status === 'hidden' || x.status === 'deleted'; }).length) + '</div>' +
+      '<div class="sec"><h2>البلاغات</h2><span class="muted tiny">الأحدث الأول</span></div>' + reportRows +
+      '<div class="sec"><h2>المواضيع</h2><span class="muted tiny">' + ar(t.length) + '</span></div>' + topicRows;
+  }
+
   /* ---------------- student settings ---------------- */
   function viewSettings() {
     var u = current();
@@ -3328,7 +3549,8 @@ window.SEED_CURRICULUM = {
       '<div><h1>أهلاً، ' + esc(u.name.split(' ')[0]) + '</h1>' +
       '<p class="muted small" style="margin:0">' + esc(s.track ? s.track.name : 'من غير مسار') + '</p>' +
       '<button class="link" style="font-size:12px" data-action="nav" data-route="suggest">اقترح إضافة</button>' +
-      ' · <button class="link" style="font-size:12px" data-action="nav" data-route="duels">تحديات</button></div>' +
+      ' · <button class="link" style="font-size:12px" data-action="nav" data-route="duels">تحديات</button>' +
+      ' · <button class="link" style="font-size:12px" data-action="nav" data-route="forum">المنتدى</button></div>' +
       '<span class="pill gold">' + ar(t.points) + ' XP · ' + esc(DB.levelOf(t.points).name) + '</span></div>';
 
     var hero = '<div class="card gold">' +
@@ -3873,7 +4095,7 @@ window.SEED_CURRICULUM = {
     var tab = ui.adminTab || 'students';
     var head = '<h1>لوحة الإدارة</h1>' +
       '<div class="tabs" style="margin-top:10px">' +
-      [['students', 'الطلاب'], ['prereg', 'التسجيل المسبق'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات'], ['suggestions', 'الاقتراحات' + (DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length ? ' (' + ar(DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length) + ')' : '')]].map(function (x) {
+      [['students', 'الطلاب'], ['prereg', 'التسجيل المسبق'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات'], ['forum', 'المنتدى'], ['suggestions', 'الاقتراحات' + (DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length ? ' (' + ar(DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length) + ')' : '')]].map(function (x) {
         return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-action="admin-tab" data-tab="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '</div>';
     var body = tab === 'students' ? adminStudents()
@@ -3882,6 +4104,7 @@ window.SEED_CURRICULUM = {
       : tab === 'content' ? adminContent()
       : tab === 'quizzes' ? adminQuizzes()
       : tab === 'challenges' ? adminChallenges()
+      : tab === 'forum' ? adminForum()
       : tab === 'suggestions' ? adminSuggestions()
       : adminPlans();
     shell('admin', head + body);
@@ -4424,6 +4647,7 @@ window.SEED_CURRICULUM = {
       case 'suggest': viewSuggest(); break;
       case 'duels': viewDuels(); break;
       case 'duel': viewDuel(parts[1]); break;
+      case 'forum': parts[1] ? viewTopic(parts[1]) : viewForum(); break;
       case 'quiz': viewQuiz(parts[1]); break;
       case 'admin': if (parts[1]) ui.adminTab = parts[1]; viewAdmin(); break;
       default: location.hash = '#/home';
@@ -4840,6 +5064,45 @@ window.SEED_CURRICULUM = {
     }
     if (a === 'retry-tracks') { DB.loadPublic().then(function () { route(); }); return; }
     if (a === 'suggest-again') { ui.suggestDone = false; viewSuggest(); return; }
+    if (a === 'forum-new-toggle') { ui.forum.showNew = !ui.forum.showNew; viewForum(); return; }
+    if (a === 'forum-subj') { ui.forum.subj = el.getAttribute('data-id') || null; ui.forum.at = 0; ui.forum.rows = null; viewForum(); return; }
+    if (a === 'forum-open' || a === 'forum-open-admin') { location.hash = '#/forum/' + el.getAttribute('data-id'); return; }
+    if (a === 'forum-edit') { ui.topic.editing = true; viewTopic(el.getAttribute('data-id')); return; }
+    if (a === 'forum-cancel-edit') { ui.topic.editing = false; viewTopic(ui.topic.id); return; }
+    if (a === 'forum-del-topic') {
+      if (!window.confirm('تحذف الموضوع؟')) return;
+      DB.forumDeleteTopic(el.getAttribute('data-id')).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        toast('الموضوع اتحذف'); ui.forum.at = 0; ui.forum.rows = null;
+        location.hash = '#/forum';
+      });
+      return;
+    }
+    if (a === 'forum-del-reply') {
+      if (!window.confirm('تحذف الرد؟')) return;
+      DB.forumReplyDelete(el.getAttribute('data-id')).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        toast('الرد اتحذف'); ui.topic.at = 0; viewTopic(ui.topic.id);
+      });
+      return;
+    }
+    if (a === 'forum-report') {
+      var rkind = el.getAttribute('data-kind'), rid = el.getAttribute('data-id');
+      if (!window.confirm('تبلّغ عن المحتوى ده؟')) return;
+      DB.forumReport(rkind, rid, null).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        toast(r && r.already ? 'البلاغ وصلنا قبل كده — شكرًا.' : 'وصلنا البلاغ، هنراجعه.');
+      });
+      return;
+    }
+    if (a === 'admin-forum') {
+      DB.forumAdminAction(el.getAttribute('data-kind'), el.getAttribute('data-id'), el.getAttribute('data-act')).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        toast('تم'); ui.forumAdmin = null; ui.forum.at = 0; ui.forum.rows = null;
+        viewAdmin();
+      });
+      return;
+    }
     if (a === 'queue-join') {
       var sel = document.getElementById('duel-subject');
       var sid = sel ? sel.value : null;
@@ -4969,6 +5232,35 @@ window.SEED_CURRICULUM = {
         if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
         toast(r && r.error ? r.error : 'بياناتك اتحفظت');
         if (!r.error) route();
+      });
+      return;
+    }
+    if (f.id === 'forum-topic-form') {
+      var ft = f.querySelector('[name=title]').value, fb = f.querySelector('[name=body]').value;
+      var fs = f.querySelector('[name=subject]').value;
+      DB.forumSaveTopic(null, ft, fb, fs || null).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        ui.forum.showNew = false; ui.forum.at = 0; ui.forum.rows = null;
+        location.hash = '#/forum/' + r.id;
+      });
+      return;
+    }
+    if (f.id === 'forum-edit-form') {
+      var et = f.querySelector('[name=title]').value, eb = f.querySelector('[name=body]').value;
+      var es = f.querySelector('[name=subject]').value;
+      DB.forumSaveTopic(f.getAttribute('data-id'), et, eb, es || null).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        toast('اتحفظ'); ui.topic.editing = false; ui.topic.at = 0; ui.forum.at = 0;
+        viewTopic(f.getAttribute('data-id'));
+      });
+      return;
+    }
+    if (f.id === 'forum-reply-form') {
+      var rb = f.querySelector('[name=body]').value;
+      var tid = f.getAttribute('data-id');
+      DB.forumReplySave(tid, rb).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        ui.topic.at = 0; ui.forum.at = 0; viewTopic(tid);
       });
       return;
     }
