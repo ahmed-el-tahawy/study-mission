@@ -1592,6 +1592,42 @@ window.SEED_CURRICULUM = {
     }).catch(function () { return { error: 'مقدرناش نبعت الاقتراح. جرّب تاني.' }; });
   }
   function suggestionsList() { return db.suggestions.slice(); }
+  function duelErr(e) {
+    var m = (e && e.message) || '';
+    if (/own_challenge/.test(m)) return 'دي تحدي بتاعك — مستني حد تاني يلعبها.';
+    if (/already_played/.test(m)) return 'انت لعبت التحدي ده قبل كده.';
+    if (/taken/.test(m)) return 'حد تاني سبقك على التحدي ده.';
+    if (/expired/.test(m)) return 'التحدي ده انتهت مدته.';
+    if (/no_questions/.test(m)) return 'مفيش أسئلة كفاية في المادة دي للتحدي.';
+    if (/missing/.test(m)) return 'مفيش تحدي بالكود ده.';
+    if (/rate_limited/.test(m)) return 'استنى شوية قبل ما تعمل تحديات تانية.';
+    return 'حصلت مشكلة. جرّب تاني.';
+  }
+  function createDuel(subjectId) {
+    return request('/rest/v1/rpc/create_duel', { method: 'POST', body: { p_subject: subjectId } })
+      .catch(function (e) { return { error: duelErr(e) }; });
+  }
+  function duelInfo(code) {
+    return request('/rest/v1/rpc/duel_info', { method: 'POST', body: { p_code: code } })
+      .catch(function (e) { return { error: duelErr(e) }; });
+  }
+  function submitDuel(code, answers, seconds) {
+    return request('/rest/v1/rpc/submit_duel_attempt', { method: 'POST', body: { p_code: code, p_answers: answers, p_seconds: seconds || 0 } })
+      .catch(function (e) { return { error: duelErr(e) }; });
+  }
+  function myDuels() {
+    return request('/rest/v1/rpc/my_duels', { method: 'POST', body: {} }).catch(function () { return []; });
+  }
+  function joinQueue(subjectId) {
+    return request('/rest/v1/rpc/join_queue', { method: 'POST', body: { p_subject: subjectId || null } })
+      .catch(function (e) { return { error: duelErr(e) }; });
+  }
+  function queuePoll() {
+    return request('/rest/v1/rpc/queue_poll', { method: 'POST', body: {} }).catch(function () { return { state: 'idle' }; });
+  }
+  function leaveQueue() {
+    return request('/rest/v1/rpc/leave_queue', { method: 'POST', body: {} }).catch(function () { return { ok: true }; });
+  }
   function markSuggestion(id, status) {
     return request('/rest/v1/suggestions?id=eq.' + id, {
       method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
@@ -2442,7 +2478,8 @@ window.SEED_CURRICULUM = {
     setAlias: setAlias, leaderboard: leaderboard, quizForLesson: quizForLesson,
     attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
-    updateProfile: updateProfile, setMyLanguage: setMyLanguage, addSuggestion: addSuggestion, suggestionsList: suggestionsList, markSuggestion: markSuggestion, adminResetPassword: adminResetPassword, validPhone: validPhone,
+    updateProfile: updateProfile, setMyLanguage: setMyLanguage, addSuggestion: addSuggestion, suggestionsList: suggestionsList, markSuggestion: markSuggestion,
+    createDuel: createDuel, duelInfo: duelInfo, submitDuel: submitDuel, myDuels: myDuels, joinQueue: joinQueue, queuePoll: queuePoll, leaveQueue: leaveQueue, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
     preregister: preregister, preregState: preregState, preregList: preregList, preregRemove: preregRemove,
@@ -2812,6 +2849,157 @@ window.SEED_CURRICULUM = {
       body + past);
   }
 
+  /* ---------------- duels ---------------- */
+  var queueTimer = null;
+  function stopQueue() { if (queueTimer) { clearInterval(queueTimer); queueTimer = null; } }
+
+  function startQueuePoll() {
+    stopQueue();
+    queueTimer = setInterval(function () {
+      DB.queuePoll().then(function (r) {
+        if (!r || r.state === 'idle') { stopQueue(); ui.queue = { state: 'idle' }; if ((location.hash || '').indexOf('#/duels') === 0) viewDuels(); return; }
+        if (r.state === 'matched') { stopQueue(); ui.queue = { state: 'idle' }; location.hash = '#/duel/' + r.code; return; }
+        if (r.state === 'expired') { stopQueue(); ui.queue = { state: 'expired' }; if ((location.hash || '').indexOf('#/duels') === 0) viewDuels(); return; }
+        ui.queue = { state: 'waiting', left: r.left };
+        var el = document.getElementById('queue-left');
+        if (el) el.textContent = ar(r.left);
+      });
+    }, 2000);
+  }
+
+  function viewDuels() {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    if (needsSub()) { lockCard('duels', 'تحديات'); return; }
+    var subs = DB.subjectsOf((DB.snapshot(u.id).track || {}).id);
+    var subOpts = subs.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+    var q = ui.queue || { state: 'idle' };
+    var queueCard;
+    if (q.state === 'waiting') {
+      queueCard = '<div class="card gold"><b style="font-size:14px">لسه مستني…</b>' +
+        '<p class="muted small" style="margin:6px 0 10px">بندوّر على طالب تاني يلعب معاك. فاضل <b id="queue-left">' + ar(q.left || 60) + '</b> ثانية.</p>' +
+        '<button class="btn ghost" data-action="queue-cancel">إلغاء</button></div>';
+    } else if (q.state === 'expired') {
+      queueCard = '<div class="card"><b style="font-size:14px">محدش جه في الوقت ده</b>' +
+        '<p class="muted small" style="margin:6px 0 10px">جرّب تاني، أو ابعت كود لصاحبك يلعب معاك في أي وقت.</p></div>';
+    } else {
+      queueCard = '<div class="card"><b style="font-size:14px">العب مع حد</b>' +
+        '<p class="muted small" style="margin:6px 0 10px">هنوصّلك بأول طالب يفتح التحدي في نفس الوقت. الأسئلة من المادة اللي تختارها.</p>' +
+        '<label class="field"><span>المادة</span><select class="input" id="duel-subject">' + subOpts + '</select></label>' +
+        '<button class="btn" data-action="queue-join" style="width:100%">العب مع حد</button></div>';
+    }
+    var list = ui.duels || [];
+    var rows = list.length ? list.map(function (d) {
+      var mine = d.my_score, theirs = d.their_score;
+      var res = d.status === 'done'
+        ? (d.winner_id === u.id ? 'كسبت' : (d.winner_id ? 'خسرت' : 'تعادل'))
+        : (d.status === 'expired' ? 'انتهت' : (mine == null ? 'مستني دورك' : 'مستني الخصم'));
+      return '<div class="list-row" data-action="open-duel" data-code="' + esc(d.code) + '" style="cursor:pointer">' +
+        '<div class="grow"><b class="small">' + esc(d.subject || 'تحدي') + '</b>' +
+        '<span class="muted tiny">' + (d.role === 'sent' ? 'أنت اللي بدأت' : 'وصلك من ' + esc(d.opponent || 'طالب')) +
+        ' · ' + (d.status === 'done' ? 'خلص' : 'مفتوح') + '</span>' +
+        '<span class="muted tiny">' + (d.my_score == null ? '' : ar(d.my_score) + ' - ' + ar(d.their_score == null ? 0 : d.their_score)) + '</span></div>' +
+        '<span class="pill ' + (res === 'كسبت' ? 'green' : res === 'خسرت' ? 'red' : 'gold') + '">' + res + '</span></div>';
+    }).join('') : '<div class="card"><div class="empty">مفيش تحديات لسه.</div></div>';
+
+    shell('duels',
+      '<button class="link" data-action="nav" data-route="home">‹ الرئيسية</button>' +
+      '<h1 style="margin-top:8px">تحديات</h1>' +
+      '<p class="muted small" style="margin:0 0 12px">اتحدى طالب تاني في نفس المادة، واللي يجيب أعلى نتيجة يكسب النقاط.</p>' +
+      queueCard +
+      '<div class="card" style="margin-top:12px"><b style="font-size:14px">تحدي صاحبك</b>' +
+      '<p class="muted small" style="margin:6px 0 10px">اختار المادة، العب الأول، وابعت الكود لصاحبك يلعب نفس الأسئلة.</p>' +
+      '<label class="field"><span>المادة</span><select class="input" id="duel-subject2">' + subOpts + '</select></label>' +
+      '<button class="btn" data-action="duel-create" style="width:100%">اعمل كود تحدي</button>' +
+      '<div class="hr"></div>' +
+      '<label class="field"><span>عندك كود؟</span><input class="input" id="duel-code" placeholder="ABC123" dir="ltr" style="text-align:end"></label>' +
+      '<button class="btn ghost" data-action="duel-open" style="width:100%">افتح التحدي</button></div>' +
+      '<div class="sec"><h2>تحدياتي</h2><span class="muted tiny">' + ar(list.length) + '</span></div>' + rows);
+    if (!ui.duelsAt || Date.now() - ui.duelsAt > 5000) {
+      ui.duelsAt = Date.now();
+      DB.myDuels().then(function (rows2) {
+        ui.duels = rows2 || [];
+        if ((location.hash || '').indexOf('#/duels') === 0) viewDuels();
+      });
+    }
+  }
+
+  function viewDuel(code) {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    if (!code) { location.hash = '#/duels'; return; }
+    var st = ui.duelPlay || {};
+    if (st.code !== code) { st = { code: code, info: null, playing: false, result: null }; ui.duelPlay = st; }
+    if (!st.info && !st.error) {
+      shell('duels', '<h1>تحدي</h1><div class="card center"><div class="muted small">بنجيب التحدي…</div></div>');
+      DB.duelInfo(code).then(function (info) {
+        st.info = info && !info.error ? info : null;
+        st.error = info && info.error ? info.error : null;
+        viewDuel(code);
+      });
+      return;
+    }
+    if (st.error) {
+      shell('duels', '<button class="link" data-action="nav" data-route="duels">‹ التحديات</button>' +
+        '<h1 style="margin-top:8px">تحدي</h1><div class="card"><div class="empty">' + esc(st.error) + '</div></div>');
+      return;
+    }
+    var info = st.info;
+    var mine = info.mine;
+    var iPlayed = mine ? info.challenger_score != null : info.opponent_id === u.id;
+
+    if (st.playing && info.questions && info.questions.length) {
+      var qs = info.questions.map(function (q, i) {
+        return '<div class="card tight" style="margin-top:10px"><b style="font-size:13.5px">' + ar(i + 1) + '. ' + esc(q.prompt) + '</b>' +
+          '<div style="margin-top:8px">' + (q.options || []).map(function (o, oi) {
+            return '<label class="check" style="display:flex;margin:6px 0"><input type="radio" name="q_' + q.id + '" value="' + oi + '">' +
+              '<span>' + esc(o) + '</span></label>';
+          }).join('') + '</div></div>';
+      }).join('');
+      shell('duels',
+        '<h1 style="margin-top:8px">تحدي — ' + esc(info.subject || '') + '</h1>' +
+        '<p class="muted small" style="margin:0 0 12px">' + ar(info.questions.length) + ' سؤال · نفس الأسئلة للطرفين</p>' +
+        '<form id="duel-form" data-code="' + esc(info.code) + '">' + qs +
+        '<button class="btn" type="submit" style="width:100%;margin-top:14px">خلّص واعرف النتيجة</button></form>');
+      return;
+    }
+
+    var head = '<h1 style="margin-top:8px">تحدي' + (info.subject ? ' — ' + esc(info.subject) : '') + '</h1>' +
+      '<p class="muted small" style="margin:0 0 12px">من ' + esc(info.challenger || 'طالب') + ' · ' + ar((info.questions || []).length) + ' سؤال</p>';
+
+    if (st.result) {
+      var r = st.result;
+      var verdict = r.tie ? 'تعادل' : (r.winner_id === u.id ? 'كسبت! 🏆' : 'خسرت المرة دي');
+      shell('duels', head +
+        '<div class="card gold"><b style="font-size:16px">' + verdict + '</b>' +
+        '<p class="small" style="margin:8px 0 0">نتيجتك: <b>' + ar(r.score) + ' من ' + ar(r.total) + '</b>' +
+        (r.settled ? ' · الخصم: <b>' + ar(r.challenger_score == null ? 0 : r.challenger_score) + ' من ' + ar(r.challenger_total || 0) + '</b>' : '') + '</p></div>' +
+        (r.settled ? '' : '<div class="card"><p class="muted small" style="margin:0">الكود: <b dir="ltr">' + esc(st.code) + '</b> — ابعته لصاحبك يلعب نفس الأسئلة.</p>' +
+          '<button class="btn ghost" data-action="copy" data-value="' + esc(st.code) + '" style="width:100%;margin-top:10px">انسخ الكود</button></div>') +
+        '<div class="card"><b style="font-size:13px">إجاباتك</b>' + (r.detail || []).map(function (d, i) {
+          return '<div class="row between" style="padding:8px 0;border-top:1px solid rgba(255,255,255,.05)">' +
+            '<span class="small">سؤال ' + ar(i + 1) + '</span>' +
+            '<span class="pill ' + (d.chosen === d.correct ? 'green' : 'red') + '">' + (d.chosen === d.correct ? 'صح' : 'غلط') + '</span></div>';
+        }).join('') + '</div>' +
+        '<button class="btn ghost" data-action="nav" data-route="duels" style="width:100%">‹ كل التحديات</button>');
+      return;
+    }
+
+    var canPlay = (mine && info.challenger_score == null) || (!mine && info.can_play);
+    var statusLine = info.status === 'expired' ? 'التحدي ده انتهت مدته.'
+      : info.status === 'done' ? ('خلص: ' + ar(info.challenger_score == null ? 0 : info.challenger_score) + ' - ' + ar(info.opponent_score == null ? 0 : info.opponent_score))
+      : iPlayed ? 'خلصت دورك — مستني الطرف التاني.'
+      : 'جاهز للعب.';
+    shell('duels', head +
+      '<div class="card"><p class="small" style="margin:0">' + esc(statusLine) + '</p>' +
+      (canPlay ? '<button class="btn" data-action="duel-start" data-code="' + esc(info.code) + '" style="width:100%;margin-top:12px">ابدأ التحدي</button>' : '') +
+      (mine && info.challenger_score != null && info.status === 'open'
+        ? '<div class="hr"></div><p class="muted small" style="margin:0">كود التحدي: <b dir="ltr">' + esc(info.code) + '</b></p>' +
+          '<button class="btn ghost" data-action="copy" data-value="' + esc(info.code) + '" style="width:100%;margin-top:10px">انسخ الكود</button>' : '') +
+      '</div>' +
+      '<button class="btn ghost" data-action="nav" data-route="duels" style="width:100%;margin-top:12px">‹ كل التحديات</button>');
+  }
+
   /* ---------------- student settings ---------------- */
   function viewSettings() {
     var u = current();
@@ -3138,7 +3326,8 @@ window.SEED_CURRICULUM = {
     var head = '<div class="row between" style="margin-bottom:14px">' +
       '<div><h1>أهلاً، ' + esc(u.name.split(' ')[0]) + '</h1>' +
       '<p class="muted small" style="margin:0">' + esc(s.track ? s.track.name : 'من غير مسار') + '</p>' +
-      '<button class="link" style="font-size:12px" data-action="nav" data-route="suggest">اقترح إضافة</button></div>' +
+      '<button class="link" style="font-size:12px" data-action="nav" data-route="suggest">اقترح إضافة</button>' +
+      ' · <button class="link" style="font-size:12px" data-action="nav" data-route="duels">تحديات</button></div>' +
       '<span class="pill gold">' + ar(t.points) + ' XP · ' + esc(DB.levelOf(t.points).name) + '</span></div>';
 
     var hero = '<div class="card gold">' +
@@ -4232,6 +4421,8 @@ window.SEED_CURRICULUM = {
       case 'challenges': viewChallenges(); break;
       case 'notifications': viewNotices(); break;
       case 'suggest': viewSuggest(); break;
+      case 'duels': viewDuels(); break;
+      case 'duel': viewDuel(parts[1]); break;
       case 'quiz': viewQuiz(parts[1]); break;
       case 'admin': if (parts[1]) ui.adminTab = parts[1]; viewAdmin(); break;
       default: location.hash = '#/home';
@@ -4648,6 +4839,41 @@ window.SEED_CURRICULUM = {
     }
     if (a === 'retry-tracks') { DB.loadPublic().then(function () { route(); }); return; }
     if (a === 'suggest-again') { ui.suggestDone = false; viewSuggest(); return; }
+    if (a === 'queue-join') {
+      var sel = document.getElementById('duel-subject');
+      var sid = sel ? sel.value : null;
+      DB.joinQueue(sid).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        if (r && r.matched) { stopQueue(); ui.queue = { state: 'idle' }; location.hash = '#/duel/' + r.code; return; }
+        ui.queue = { state: 'waiting', left: (r && r.wait_seconds) || 60 };
+        viewDuels();
+        startQueuePoll();
+      });
+      return;
+    }
+    if (a === 'queue-cancel') { stopQueue(); DB.leaveQueue().then(function () { ui.queue = { state: 'idle' }; viewDuels(); }); return; }
+    if (a === 'duel-create') {
+      var sel2 = document.getElementById('duel-subject2');
+      DB.createDuel(sel2 ? sel2.value : null).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        ui.duelPlay = { code: r.code, info: null, playing: false, result: null };
+        location.hash = '#/duel/' + r.code;
+      });
+      return;
+    }
+    if (a === 'duel-open') {
+      var box = document.getElementById('duel-code');
+      var code = box ? String(box.value || '').trim().toUpperCase() : '';
+      if (!code) { toast('اكتب الكود الأول.'); return; }
+      ui.duelPlay = { code: code, info: null, playing: false, result: null };
+      location.hash = '#/duel/' + code;
+      return;
+    }
+    if (a === 'duel-start') {
+      ui.duelPlay.playing = true;
+      viewDuel(el.getAttribute('data-code') || (ui.duelPlay || {}).code);
+      return;
+    }
     if (a === 'suggest-read') { DB.markSuggestion(el.getAttribute('data-id'), 'read').then(function () { viewAdmin(); }); return; }
     if (a === 'suggest-archive') { DB.markSuggestion(el.getAttribute('data-id'), 'archived').then(function () { viewAdmin(); }); return; }
     if (a === 'ask-reject') { ui.rejectId = el.getAttribute('data-id'); viewAdmin(); return; }
@@ -4742,6 +4968,26 @@ window.SEED_CURRICULUM = {
         if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
         toast(r && r.error ? r.error : 'بياناتك اتحفظت');
         if (!r.error) route();
+      });
+      return;
+    }
+    if (f.id === 'duel-form') {
+      var dcode = f.getAttribute('data-code');
+      var dq = (ui.duelPlay && ui.duelPlay.info && ui.duelPlay.info.questions) || [];
+      var danswers = dq.map(function (q) {
+        var picked = f.querySelector('input[name="q_' + q.id + '"]:checked');
+        return { q: q.id, c: picked ? Number(picked.value) : null };
+      });
+      var dbtn = f.querySelector('button[type=submit]');
+      if (dbtn) { dbtn.disabled = true; dbtn.textContent = 'بنحسب…'; }
+      DB.submitDuel(dcode, danswers, 0).then(function (r) {
+        if (dbtn) { dbtn.disabled = false; dbtn.textContent = 'خلّص واعرف النتيجة'; }
+        if (r && r.error) { toast(r.error); return; }
+        ui.duelPlay.playing = false;
+        ui.duelPlay.result = r;
+        ui.duelsAt = 0;
+        viewDuel(dcode);
+        window.scrollTo(0, 0);
       });
       return;
     }
