@@ -3911,7 +3911,7 @@ window.SEED_CURRICULUM = {
       '<div class="big-num ' + (passed ? 'gold' : '') + '">' + ar(res.score) + ' من ' + ar(res.total) + '</div>' +
       '<p class="muted small" style="margin:4px 0 0">' + ar(pct) + '٪ صح · النجاح من ' + ar(need) + ' إجابة</p>' +
       '<p class="small ' + (passed ? 'green' : 'red') + '" style="margin:8px 0 0">' +
-      (passed ? 'نجحت ✓ الدرس اتحسب خلص' : 'لسه مش نجحت — الدرس مش هيتحسب غير لما تنجح. جرّب تاني براحتك.') +
+      (passed ? (res.lessons_done > 0 ? 'نجحت ✓ الدرس اتحسب خلص' : 'نجحت ✓ — الدرس ده مش ضمن خطة دراستك، فمفيش مهمة اتعلّمت خلص.') : 'لسه مش نجحت — الدرس مش هيتحسب غير لما تنجح. جرّب تاني براحتك.') +
       '</p></div>' +
       q.questions.map(function (qq, i) {
         var d = byId[qq.id] || {};
