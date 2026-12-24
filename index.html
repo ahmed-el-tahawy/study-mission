@@ -3554,10 +3554,18 @@ window.SEED_CURRICULUM = {
   }
 
   function adminPrereg() {
-    if (!ui.prereg) {
-      ui.prereg = [];
-      DB.preregList().then(function (rows) { ui.prereg = rows || []; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
-      DB.preregState().then(function (st) { ui.preregState = st; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
+    var stale = !ui.preregAt || (Date.now() - ui.preregAt) > 5000;
+    if (stale) {
+      ui.preregAt = Date.now();
+      if (!ui.prereg) ui.prereg = [];
+      DB.preregList().then(function (rows) {
+        ui.prereg = rows || []; ui.preregAt = Date.now();
+        if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
+      });
+      DB.preregState().then(function (st) {
+        ui.preregState = st;
+        if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
+      });
     }
     var list = ui.prereg || [];
     var st = ui.preregState || { cap: DB.settings().student_cap || 100, accepted: 0, left: 0, full: false };
@@ -4423,7 +4431,7 @@ window.SEED_CURRICULUM = {
     if (a === 'admin-prereg-remove') {
       DB.preregRemove(el.getAttribute('data-id')).then(function (r) {
         toast(r && r.error ? r.error : (r && r.promoted ? 'اتشال، واترقّى واحد من الانتظار' : 'اتشال'));
-        ui.prereg = null; ui.preregState = null;
+        ui.prereg = null; ui.preregState = null; ui.preregAt = 0;
         viewAdmin();
       });
       return;
@@ -4786,6 +4794,12 @@ window.SEED_CURRICULUM = {
   });
 
   window.addEventListener('hashchange', route);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && (location.hash || '').indexOf('#/admin') === 0) {
+      ui.preregAt = 0;
+      viewAdmin();
+    }
+  });
   DB.onData(function () { ui.board = null; ui.chals = null; ui.std = {}; route(); });
   DB.boot(function () { route(); if (focusRunning()) focusLoop(); if (current()) DB.ensureNotices().then(function () { if (location.hash.indexOf('notifications') > -1) viewNotices(); }); });
 })();
