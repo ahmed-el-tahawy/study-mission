@@ -4510,7 +4510,7 @@ window.SEED_CURRICULUM = {
       DB.preregister({ name: fd.get('name'), phone: fd.get('phone'), track_id: fd.get('track_id') }).then(function (r) {
         if (bb) { bb.disabled = false; bb.textContent = 'أكّد الحجز'; }
         if (r && r.error) { toast(r.error); return; }
-        ui.bookResult = { status: r.status, queue_no: r.queue_no };
+        ui.bookResult = { status: r.status, queue_no: r.queue_no, created_at: r.created_at };
         viewBook();
         window.scrollTo(0, 0);
       });
