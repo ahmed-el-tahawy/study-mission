@@ -3953,11 +3953,11 @@ window.SEED_CURRICULUM = {
   }
 
   /* ---------------- self test ---------------- */
-  function viewSelfTest(subjectId, lessonId) {
+  function viewSelfTest(subjectId, lessonId, unitId) {
     var u = current();
     if (!u) { location.hash = '#/login'; return; }
     var st = ui.st || (ui.st = { subject: null, unit: null, lesson: null, count: 10, mode: 'mixed', run: null, idx: 0, answers: {}, startedAt: 0, result: null, avail: null });
-    if (subjectId) { st.subject = subjectId; st.unit = null; st.lesson = lessonId || null; st.run = null; st.result = null; }
+    if (subjectId) { st.subject = subjectId; st.unit = unitId || null; st.lesson = lessonId || null; st.run = null; st.result = null; }
     if (!st.subject) {
       var first = DB.subjectsOf((DB.snapshot(u.id).track || {}).id)[0];
       st.subject = first ? first.id : null;
@@ -4941,7 +4941,7 @@ window.SEED_CURRICULUM = {
       case 'plan': viewPlan(); break;
       case 'subjects': parts[1] ? viewSubject(parts[1]) : viewSubjects(); break;
       case 'progress': viewProgress(); break;
-      case 'quizzes': viewQuizzes(); break;
+      case 'quizzes': parts[1] ? viewQuizzesDrill(parts[1]) : viewQuizzes(); break;
       case 'rank': viewRank(); break;
       case 'challenges': viewChallenges(); break;
       case 'notifications': viewNotices(); break;
@@ -4952,7 +4952,7 @@ window.SEED_CURRICULUM = {
       case 'quiz': viewQuiz(parts[1]); break;
       case 'lesson': viewLesson(parts[1]); break;
       case 'questions': viewQuestions(); break;
-      case 'selftest': viewSelfTest(parts[1], parts[2]); break;
+      case 'selftest': viewSelfTest(parts[1], parts[2] === 'u' ? null : parts[2], parts[2] === 'u' ? parts[3] : null); break;
       case 'admin': if (parts[1]) ui.adminTab = parts[1]; viewAdmin(); break;
       default: location.hash = '#/home';
     }
@@ -4970,34 +4970,31 @@ window.SEED_CURRICULUM = {
 
   function isHardQuiz(q) { return !!q && /^تحدي صعب/.test(String(q.title || '')); }
 
+  function quizzesInSubject(subjectId) {
+    var units = DB.unitsOf(subjectId);
+    var ids = {};
+    units.forEach(function (un) { DB.lessonsOf(un.id).forEach(function (l) { ids[l.id] = 1; }); });
+    return DB.quizzes().filter(function (q) { return !isHardQuiz(q) && q.lesson_id && ids[q.lesson_id]; });
+  }
+
   function viewQuizzes() {
     var u = current();
     var list = DB.quizzes();
     var body = '<h1>الاختبارات</h1>' +
-      '<p class="muted small">الدرجة بتتحسب من بنك الأسئلة عندنا، مش من جهازك.</p>';
+      '<p class="muted small">اختار المادة، وبعدين الوحدة أو الدرس. الدرجة بتتحسب من بنك الأسئلة عندنا، مش من جهازك.</p>';
     if (needsSub()) { shell('quizzes', body + lockedCard()); return; }
-    if (!list.length) {
-      shell('quizzes', body + '<div class="card"><p class="muted small">مفيش اختبارات متاحة دلوقتي. أول ما الإدارة تنشر اختبار هيظهر هنا.</p></div>');
-      return;
-    }
-    var myTasks = DB.tasksOf(u.id);
     var hardList = list.filter(isHardQuiz);
-    var normalList = list.filter(function (q) { return !isHardQuiz(q); });
-    body += normalList.length ? '<div class="list">' + normalList.map(function (q) {
-      var best = DB.bestFor(q.id, u.id);
-      var tries = DB.attemptsOf(u.id, q.id).length;
-      var t = myTasks.find(function (x) { return x.lesson && x.lesson.id === q.lesson_id; });
-      var opensOn = (t && t.status !== 'done' && t.scheduled_on > DB.today()) ? t.scheduled_on : null;
-      return '<div class="list-row"><div class="grow">' +
-        '<b>' + esc(q.title) + '</b>' +
-        '<div class="muted tiny">' + esc(DB.quizTarget(q)) + ' · ' + ar(q.duration) + ' دقيقة</div>' +
-        '<div class="muted tiny">' + (best ? 'أفضل نتيجة: ' + ar(best.score) + ' من ' + ar(best.total) + ' · ' + ar(tries) + ' محاولة' : 'لسه ما جربتش') + '</div>' +
-        '</div>' +
-        (opensOn
-          ? '<span class="pill purple">يفتح ' + fmtShort(opensOn) + '</span>'
-          : '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '">' + (best ? 'جرّب تاني' : 'ابدأ') + '</button>') +
-        '</div>';
-    }).join('') + '</div>' : '<div class="card"><p class="muted small">مفيش اختبارات دروس متاحة دلوقتي.</p></div>';
+    var tr = DB.snapshot(u.id).track || {};
+    var subs = DB.subjectsOf(tr.id);
+    body += subs.length ? '<div class="list">' + subs.map(function (s) {
+      var units = DB.unitsOf(s.id);
+      var lessons = units.reduce(function (a, un) { return a.concat(DB.lessonsOf(un.id).filter(function (l) { return !l.hidden; })); }, []);
+      var tests = quizzesInSubject(s.id).length;
+      return '<div class="list-row" data-action="nav" data-route="quizzes/' + s.id + '"><div class="grow">' +
+        '<b>' + esc(s.name) + '</b>' +
+        '<div class="muted tiny">' + ar(units.length) + ' وحدة · ' + ar(lessons.length) + ' درس · ' + ar(tests) + ' اختبار</div>' +
+        '</div><span class="muted">‹</span></div>';
+    }).join('') + '</div>' : '<div class="card"><p class="muted small">مفيش مواد متاحة لحسابك دلوقتي.</p></div>';
 
     if (hardList.length) {
       body += '<div class="sec"><h2>تحدي صعب</h2><span class="muted tiny">' + ar(hardList.length) + '</span></div>' +
@@ -5015,6 +5012,49 @@ window.SEED_CURRICULUM = {
             (best ? 'جرّب تاني' : 'ابدأ') + '</button></div>';
         }).join('') + '</div>';
     }
+    shell('quizzes', body);
+  }
+
+  function viewQuizzesDrill(subjectId) {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    var tr = DB.snapshot(u.id).track || {};
+    var sub = DB.subjectsOf(tr.id).filter(function (s) { return s.id === subjectId; })[0];
+    if (!sub) { location.hash = '#/quizzes'; return; }
+    var myTasks = DB.tasksOf(u.id);
+    var units = DB.unitsOf(sub.id);
+    var allLessons = units.reduce(function (a, un) { return a.concat(DB.lessonsOf(un.id).filter(function (l) { return !l.hidden; })); }, []);
+    var body = '<button class="link" data-action="nav" data-route="quizzes">‹ الاختبارات</button>' +
+      '<h1 style="margin-top:6px">' + esc(sub.name) + '</h1>' +
+      '<p class="muted small" style="margin:0 0 10px">اختبار الوحدة والمنهج كله تدريب — مش بيأثروا على خطتك ومش بيدّوا نقاط. اختبار الدرس هو اللي بيتحسب في الخطة.</p>' +
+      '<div class="card tight"><div class="row between"><div class="grow"><b class="small">المنهج كله</b>' +
+      '<div class="muted tiny">' + ar(allLessons.length) + ' درس · ' + ar(quizzesInSubject(sub.id).length) + ' اختبار في المادة</div></div>' +
+      '<button class="btn sm" data-action="nav" data-route="selftest/' + sub.id + '">اختبار تدريب</button></div></div>';
+
+    body += units.map(function (un) {
+      var lessons = DB.lessonsOf(un.id).filter(function (l) { return !l.hidden; });
+      if (!lessons.length) return '';
+      var rows = lessons.map(function (l) {
+        var q = quizForLesson(l.id);
+        var best = q ? DB.bestFor(q.id, u.id) : null;
+        var t = myTasks.find(function (x) { return x.lesson && x.lesson.id === l.id; });
+        var opensOn = (q && t && t.status !== 'done' && t.scheduled_on > DB.today()) ? t.scheduled_on : null;
+        return '<div class="list-row"><div class="grow">' +
+          '<b class="small">' + esc(l.title) + '</b>' +
+          '<div class="muted tiny">' + (best ? 'أفضل نتيجة: ' + ar(best.score) + ' من ' + ar(best.total) : (q ? 'لسه ما جربتش' : 'مفيش اختبار على الدرس ده لسه')) + '</div></div>' +
+          (q
+            ? (opensOn
+              ? '<span class="pill purple">يفتح ' + fmtShort(opensOn) + '</span>'
+              : '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '">' + (best ? 'جرّب تاني' : 'ابدأ') + '</button>')
+            : '<button class="btn sm ghost" data-action="open-lesson" data-id="' + l.id + '">الدرس</button>') +
+          '</div>';
+      }).join('');
+      return '<div class="sec"><h2>' + esc(un.name) + '</h2><span class="muted tiny">' + ar(lessons.length) + ' درس</span></div>' +
+        '<div class="card tight" style="margin-bottom:8px"><div class="row between"><div class="grow"><b class="small">اختبار على الوحدة</b>' +
+        '<div class="muted tiny">تدريب على كل دروس الوحدة</div></div>' +
+        '<button class="btn sm ghost" data-action="nav" data-route="selftest/' + sub.id + '/u/' + un.id + '">ابدأ</button></div></div>' +
+        '<div class="list">' + rows + '</div>';
+    }).join('');
     shell('quizzes', body);
   }
 
