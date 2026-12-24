@@ -4492,7 +4492,7 @@ window.SEED_CURRICULUM = {
         '<p class="muted small" style="margin:6px 0 0">الطلب فشل، فمفيش أرقام أعرضها. ده مش معناه إن الحجوزات اتشالت — دوس جرّب تاني.</p>' +
         '<button class="btn sm" data-action="admin-prereg-retry" style="margin-top:10px">جرّب تاني</button></div>';
     }
-    if (ui.prereg === null || ui.prereg === undefined) {
+    if (ui.prereg === null || ui.prereg === undefined || (ui.preregLoading && !(ui.prereg || []).length)) {
       return '<div class="card center"><div class="muted small">بنجيب الحجوزات…</div></div>';
     }
     var list = ui.prereg || [];
