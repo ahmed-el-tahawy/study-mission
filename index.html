@@ -1104,7 +1104,7 @@ window.SEED_CURRICULUM = {
       users: [], profiles: [],
       plans: [], plan_tasks: [], enrollments: [], student_tasks: [],
       subscriptions: [], payment_requests: [],
-      quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], prefs: { muted: [] },
+      quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], suggestions: [], prefs: { muted: [] },
       points_events: [], challenges: [], sessions: [],
       settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: false, free_window: null, student_cap: 100 },
       audit: []
@@ -1198,6 +1198,7 @@ window.SEED_CURRICULUM = {
     notification_prefs: 'notification_prefs?select=user_id,muted',
     points_events: 'points_events?select=id,user_id,kind,ref_id,delta,created_at&order=created_at.desc&limit=500',
     challenges: 'challenges?select=id,track_id,title_ar,body_ar,metric,target,points,prize_ar,starts_on,ends_on,published,created_by,created_at&order=created_at.desc',
+    suggestions: 'suggestions?select=id,user_id,body,detail,status,created_at,read_at&order=created_at.desc',
     sessions: 'study_sessions?select=id,user_id,task_id,minutes,created_at&order=created_at.desc&limit=300'
   };
 
@@ -1249,6 +1250,9 @@ window.SEED_CURRICULUM = {
     });
     d.quiz_questions = (raw.quiz_questions || []).map(function (r) {
       return { id: r.id, quiz_id: r.quiz_id, prompt: r.prompt_ar, options: r.options || [], correct_index: r.correct_index, position: r.position };
+    });
+    d.suggestions = (raw.suggestions || []).map(function (r) {
+      return { id: r.id, user_id: r.user_id, body: r.body || '', detail: r.detail || '', status: r.status || 'new', created_at: r.created_at, read_at: r.read_at || null };
     });
     d.quiz_attempts = (raw.quiz_attempts || []).map(function (r) {
       return { id: r.id, quiz_id: r.quiz_id, user_id: r.user_id, score: r.score, total: r.total, duration_seconds: r.duration_seconds, finished_at: r.finished_at };
@@ -1379,6 +1383,7 @@ window.SEED_CURRICULUM = {
       quizzes: db.quizzes.map(function (r) { return { id: r.id, lesson_id: r.lesson_id, unit_id: r.unit_id, title_ar: r.title, duration_minutes: r.duration, published: r.published, created_at: r.created_at }; }),
       quiz_questions: db.quiz_questions.map(function (r) { return { id: r.id, quiz_id: r.quiz_id, prompt_ar: r.prompt, options: r.options, correct_index: r.correct_index, position: r.position }; }),
       quiz_attempts: db.quiz_attempts.map(function (r) { return { id: r.id, quiz_id: r.quiz_id, user_id: r.user_id, score: r.score, total: r.total, duration_seconds: r.duration_seconds, finished_at: r.finished_at }; }),
+      suggestions: db.suggestions.map(function (r) { return { id: r.id, user_id: r.user_id, body: r.body, detail: r.detail, status: r.status, created_at: r.created_at, read_at: r.read_at }; }),
       notifications: db.notices.map(function (r) { return { id: r.id, kind: r.kind, title_ar: r.title, body_ar: r.body, link: r.link, read_at: r.read_at, created_at: r.created_at }; }),
       notification_prefs: [{ user_id: session && session.user ? session.user.id : null, muted: db.prefs.muted }],
       points_events: db.points_events.map(function (r) { return { id: r.id, user_id: r.user_id, kind: r.kind, ref_id: r.ref_id, delta: r.delta, created_at: r.created_at }; }),
@@ -1574,6 +1579,26 @@ window.SEED_CURRICULUM = {
   }
 
   /* name, track and specialty — the server decides what a student may change */
+  function addSuggestion(body, detail) {
+    var me = currentUser();
+    if (!me) return Promise.resolve({ error: 'محتاج تكون داخل حسابك.' });
+    var txt = String(body || '').trim();
+    if (txt.length < 3) return Promise.resolve({ error: 'اكتب اقتراحك في سطر واحد على الأقل.' });
+    return request('/rest/v1/suggestions', {
+      method: 'POST', headers: { 'Prefer': 'return=representation' },
+      body: { user_id: me.id, body: txt, detail: String(detail || '').trim() || null }
+    }).then(function (rows) {
+      return reload(['suggestions']).then(function () { return { ok: true, row: rows && rows[0] }; });
+    }).catch(function () { return { error: 'مقدرناش نبعت الاقتراح. جرّب تاني.' }; });
+  }
+  function suggestionsList() { return db.suggestions.slice(); }
+  function markSuggestion(id, status) {
+    return request('/rest/v1/suggestions?id=eq.' + id, {
+      method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
+      body: { status: status, read_at: status === 'read' ? new Date().toISOString() : null }
+    }).then(function () { return reload(['suggestions']).then(function () { return { ok: true }; }); })
+      .catch(function () { return { error: 'مقدرناش نحدّث الاقتراح.' }; });
+  }
   function setMyLanguage(languageId) {
     return request('/rest/v1/rpc/set_my_language', { method: 'POST', body: { p_language: languageId || null } })
       .then(function (r) { return r || { ok: true }; })
@@ -2417,7 +2442,7 @@ window.SEED_CURRICULUM = {
     setAlias: setAlias, leaderboard: leaderboard, quizForLesson: quizForLesson,
     attemptsOfStudent: attemptsOfStudent, editQuestion: editQuestion,
     logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
-    updateProfile: updateProfile, setMyLanguage: setMyLanguage, adminResetPassword: adminResetPassword, validPhone: validPhone,
+    updateProfile: updateProfile, setMyLanguage: setMyLanguage, addSuggestion: addSuggestion, suggestionsList: suggestionsList, markSuggestion: markSuggestion, adminResetPassword: adminResetPassword, validPhone: validPhone,
     freeAccessList: freeAccessList, grantFreeAccess: grantFreeAccess, revokeFreeAccess: revokeFreeAccess,
     signupState: signupState, waitlistRows: waitlistRows, joinWaitlist: joinWaitlist,
     preregister: preregister, preregState: preregState, preregList: preregList, preregRemove: preregRemove,
@@ -2755,6 +2780,38 @@ window.SEED_CURRICULUM = {
       '</div>';
   }
 
+  /* ---------------- suggestions ---------------- */
+  function viewSuggest() {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    var mine = DB.suggestionsList().filter(function (x) { return x.user_id === u.id; });
+    var body;
+    if (ui.suggestDone) {
+      body = '<div class="card gold"><b style="font-size:16px">وصلنا اقتراحك ✓</b>' +
+        '<p class="muted small" style="margin:8px 0 0">شكرًا! بنقرا كل الاقتراحات، ولو دخل حاجة جديدة هنلاقيها هنا في المنصة.</p></div>' +
+        '<button class="btn ghost" data-action="suggest-again" style="margin-top:12px">ابعت اقتراح تاني</button>';
+    } else {
+      body = '<div class="card"><b style="font-size:14px">تحب نضيف إيه؟</b>' +
+        '<p class="muted small" style="margin:6px 0 12px">اكتب اللي ناقصك في المنصة: مادة، درس، اختبار، أو أي حاجة تخلي المذاكرة أسهل عليك.</p>' +
+        '<form id="suggest-form">' +
+        '<label class="field"><span>الاقتراح</span><input class="input" name="body" placeholder="مثال: عايز اختبارات على درس معين" required></label>' +
+        '<label class="field"><span>تفاصيل زيادة (اختياري)</span><textarea class="input" name="detail" rows="3" placeholder="اكتب أي تفاصيل تساعدنا"></textarea></label>' +
+        '<button class="btn" type="submit">ابعت الاقتراح</button>' +
+        '</form></div>';
+    }
+    var past = mine.length ? '<div class="sec"><h2>اقتراحاتك</h2><span class="muted tiny">' + ar(mine.length) + '</span></div>' +
+      '<div class="stack">' + mine.slice(0, 8).map(function (x) {
+        return '<div class="list-row"><div class="grow"><b class="small">' + esc(x.body) + '</b>' +
+          (x.detail ? '<span class="muted tiny">' + esc(x.detail) + '</span>' : '') +
+          '<span class="muted tiny">' + (x.created_at ? fmtStamp(x.created_at) : '') + '</span></div>' +
+          '<span class="pill ' + (x.status === 'new' ? 'gold' : 'green') + '">' + (x.status === 'new' ? 'وصل' : 'اتشاف') + '</span></div>';
+      }).join('') + '</div>' : '';
+    shell('', '<button class="link" data-action="nav" data-route="home">‹ الرئيسية</button>' +
+      '<h1 style="margin-top:8px">اقترح إضافة</h1>' +
+      '<p class="muted small" style="margin:0 0 12px">رأيك هو اللي بيحدد اللي نضيفه بعد كده.</p>' +
+      body + past);
+  }
+
   /* ---------------- student settings ---------------- */
   function viewSettings() {
     var u = current();
@@ -2800,6 +2857,9 @@ window.SEED_CURRICULUM = {
       '<button class="btn" type="submit">غيّر كلمة السر</button>' +
       '</form></div>' +
 
+      '<div class="card"><b style="font-size:14px">عندك اقتراح؟</b>' +
+      '<p class="muted small" style="margin:6px 0 10px">قولنا إيه اللي ناقصك في المنصة، وبنقرا كل حاجة.</p>' +
+      '<button class="btn ghost" data-action="nav" data-route="suggest" style="width:100%">اقترح إضافة</button></div>' +
       subSettingsCard(u) +
       '<div class="card"><b style="font-size:14px">الخروج من الحساب</b>' +
       '<p class="muted small" style="margin:6px 0 10px">هترجع لصفحة الهبوط، ومحتاج تدخل تاني بكلمة السر.</p>' +
@@ -3077,7 +3137,8 @@ window.SEED_CURRICULUM = {
 
     var head = '<div class="row between" style="margin-bottom:14px">' +
       '<div><h1>أهلاً، ' + esc(u.name.split(' ')[0]) + '</h1>' +
-      '<p class="muted small" style="margin:0">' + esc(s.track ? s.track.name : 'من غير مسار') + '</p></div>' +
+      '<p class="muted small" style="margin:0">' + esc(s.track ? s.track.name : 'من غير مسار') + '</p>' +
+      '<button class="link" style="font-size:12px" data-action="nav" data-route="suggest">اقترح إضافة</button></div>' +
       '<span class="pill gold">' + ar(t.points) + ' XP · ' + esc(DB.levelOf(t.points).name) + '</span></div>';
 
     var hero = '<div class="card gold">' +
@@ -3622,7 +3683,7 @@ window.SEED_CURRICULUM = {
     var tab = ui.adminTab || 'students';
     var head = '<h1>لوحة الإدارة</h1>' +
       '<div class="tabs" style="margin-top:10px">' +
-      [['students', 'الطلاب'], ['prereg', 'التسجيل المسبق'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات']].map(function (x) {
+      [['students', 'الطلاب'], ['prereg', 'التسجيل المسبق'], ['subs', 'الاشتراكات'], ['content', 'المحتوى'], ['plans', 'الخطط'], ['quizzes', 'الاختبارات'], ['challenges', 'التحديات'], ['suggestions', 'الاقتراحات' + (DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length ? ' (' + ar(DB.suggestionsList().filter(function (x) { return x.status === 'new'; }).length) + ')' : '')]].map(function (x) {
         return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-action="admin-tab" data-tab="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '</div>';
     var body = tab === 'students' ? adminStudents()
@@ -3631,6 +3692,7 @@ window.SEED_CURRICULUM = {
       : tab === 'content' ? adminContent()
       : tab === 'quizzes' ? adminQuizzes()
       : tab === 'challenges' ? adminChallenges()
+      : tab === 'suggestions' ? adminSuggestions()
       : adminPlans();
     shell('admin', head + body);
   }
@@ -3677,6 +3739,35 @@ window.SEED_CURRICULUM = {
           }).join('') + '</div>'
         : '<div class="card"><div class="empty">مفيش حجوزات لسه.</div></div>') +
       '<p class="muted tiny" style="margin-top:10px">ده سجل كامل لكل الحجوزات بترتيب وصولها: المقبول، اللي في انتظار فبراير، والمحذوف (بوقت الحذف). الحجز المحذوف بيفضل في السجل ومش بيتمسح.</p>';
+  }
+
+  function adminSuggestions() {
+    var list = DB.suggestionsList();
+    var unread = list.filter(function (x) { return x.status === 'new'; }).length;
+    var tracks = {};
+    DB.tracks().forEach(function (t) { tracks[t.id] = t.name; });
+    function who(id) { return db.users.find(function (u) { return u.id === id; }) || null; }
+    function prof(id) { return db.profiles.find(function (p) { return p.user_id === id; }) || null; }
+    return '<div class="grid-3">' +
+      '<div class="stat"><b>' + ar(list.length) + '</b><span>اقتراح</span></div>' +
+      '<div class="stat"><b>' + ar(unread) + '</b><span>جديد</span></div>' +
+      '<div class="stat"><b>' + ar(list.filter(function (x) { return x.status === 'read'; }).length) + '</b><span>اتشاف</span></div>' +
+      '</div>' +
+      '<div class="sec"><h2>الاقتراحات</h2><span class="muted tiny">الأحدث الأول</span></div>' +
+      (list.length ? '<div class="stack">' + list.map(function (x) {
+        var u = who(x.user_id), pr = prof(x.user_id);
+        return '<div class="card tight"><div class="row between">' +
+          '<b class="small">' + esc(u ? u.name : 'طالب محذوف') + '</b>' +
+          '<span class="pill ' + (x.status === 'new' ? 'gold' : 'green') + '">' + (x.status === 'new' ? 'جديد' : 'اتشاف') + '</span></div>' +
+          '<div class="muted tiny" style="margin-top:4px">' + esc(pr && tracks[pr.track_id] ? tracks[pr.track_id] : 'من غير مسار') +
+          ' · ' + (x.created_at ? fmtStamp(x.created_at) : '') + '</div>' +
+          '<p style="margin:8px 0 0;font-size:13.5px">' + esc(x.body) + '</p>' +
+          (x.detail ? '<p class="muted small" style="margin:6px 0 0">' + esc(x.detail) + '</p>' : '') +
+          '<div class="row" style="gap:8px;margin-top:10px">' +
+          (x.status === 'new' ? '<button class="btn sm ok" data-action="suggest-read" data-id="' + x.id + '">تم — اتشاف</button>' : '') +
+          (x.status !== 'archived' ? '<button class="btn sm ghost" data-action="suggest-archive" data-id="' + x.id + '">أرشفة</button>' : '') +
+          '</div></div>';
+      }).join('') + '</div>' : '<div class="card"><div class="empty">مفيش اقتراحات لسه.</div></div>');
   }
 
   function adminStudents() {
@@ -4140,6 +4231,7 @@ window.SEED_CURRICULUM = {
       case 'rank': viewRank(); break;
       case 'challenges': viewChallenges(); break;
       case 'notifications': viewNotices(); break;
+      case 'suggest': viewSuggest(); break;
       case 'quiz': viewQuiz(parts[1]); break;
       case 'admin': if (parts[1]) ui.adminTab = parts[1]; viewAdmin(); break;
       default: location.hash = '#/home';
@@ -4555,6 +4647,9 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (a === 'retry-tracks') { DB.loadPublic().then(function () { route(); }); return; }
+    if (a === 'suggest-again') { ui.suggestDone = false; viewSuggest(); return; }
+    if (a === 'suggest-read') { DB.markSuggestion(el.getAttribute('data-id'), 'read').then(function () { viewAdmin(); }); return; }
+    if (a === 'suggest-archive') { DB.markSuggestion(el.getAttribute('data-id'), 'archived').then(function () { viewAdmin(); }); return; }
     if (a === 'ask-reject') { ui.rejectId = el.getAttribute('data-id'); viewAdmin(); return; }
     if (a === 'cancel-reject') { ui.rejectId = null; viewAdmin(); return; }
   });
@@ -4647,6 +4742,18 @@ window.SEED_CURRICULUM = {
         if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
         toast(r && r.error ? r.error : 'بياناتك اتحفظت');
         if (!r.error) route();
+      });
+      return;
+    }
+    if (f.id === 'suggest-form') {
+      var sbtn = f.querySelector('button[type=submit]');
+      if (sbtn) { sbtn.disabled = true; sbtn.textContent = 'بيبعت…'; }
+      DB.addSuggestion(fd.get('body'), fd.get('detail')).then(function (r) {
+        if (sbtn) { sbtn.disabled = false; sbtn.textContent = 'ابعت الاقتراح'; }
+        if (r && r.error) { toast(r.error); return; }
+        ui.suggestDone = true;
+        viewSuggest();
+        window.scrollTo(0, 0);
       });
       return;
     }
