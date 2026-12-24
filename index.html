@@ -122,7 +122,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
 ::selection{background:rgba(124,77,255,.35)}
 
 .app{min-height:100vh}
-.wrap{width:100%;max-width:520px;margin:0 auto;padding:0 16px}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:0 16px;min-width:0}
 
 /* ---------- top bar ---------- */
 .topbar{
@@ -151,7 +151,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
 }
 
 /* ---------- generic ---------- */
-.screen{padding:18px 0 calc(var(--tab-h) + 26px)}
+.screen{padding:18px 0 calc(var(--tab-h) + 26px);min-width:0;max-width:100%}
 .card{
   background:linear-gradient(170deg,var(--card),var(--bg-2));
   border:1px solid var(--line-2);
@@ -261,7 +261,7 @@ select.input{appearance:none;background-image:none}
 }
 
 /* ---------- day chips ---------- */
-.days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;min-width:0;max-width:100%}
 .days::-webkit-scrollbar{display:none}
 .day{
   flex:0 0 auto;min-width:62px;text-align:center;padding:9px 8px;border-radius:14px;
@@ -3943,21 +3943,37 @@ window.SEED_CURRICULUM = {
       shell('quizzes', body + '<div class="card"><p class="muted small">مفيش اختبارات متاحة دلوقتي. أول ما الإدارة تنشر اختبار هيظهر هنا.</p></div>');
       return;
     }
+    var myTasks = DB.tasksOf(u.id);
     body += '<div class="list">' + list.map(function (q) {
       var best = DB.bestFor(q.id, u.id);
       var tries = DB.attemptsOf(u.id, q.id).length;
+      var t = myTasks.find(function (x) { return x.lesson && x.lesson.id === q.lesson_id; });
+      var opensOn = (t && t.status !== 'done' && t.scheduled_on > DB.today()) ? t.scheduled_on : null;
       return '<div class="list-row"><div class="grow">' +
         '<b>' + esc(q.title) + '</b>' +
         '<div class="muted tiny">' + esc(DB.quizTarget(q)) + ' · ' + ar(q.duration) + ' دقيقة</div>' +
         '<div class="muted tiny">' + (best ? 'أفضل نتيجة: ' + ar(best.score) + ' من ' + ar(best.total) + ' · ' + ar(tries) + ' محاولة' : 'لسه ما جربتش') + '</div>' +
         '</div>' +
-        '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '">' + (best ? 'جرّب تاني' : 'ابدأ') + '</button>' +
+        (opensOn
+          ? '<span class="pill purple">يفتح ' + fmtShort(opensOn) + '</span>'
+          : '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '">' + (best ? 'جرّب تاني' : 'ابدأ') + '</button>') +
         '</div>';
     }).join('') + '</div>';
     shell('quizzes', body);
   }
 
   function viewQuiz(id) {
+    var u0 = current();
+    var q0 = DB.quizById(id);
+    if (q0 && q0.lesson_id && u0) {
+      var t0 = DB.tasksOf(u0.id).find(function (x) { return x.lesson && x.lesson.id === q0.lesson_id; });
+      if (t0 && t0.status !== 'done' && t0.scheduled_on > DB.today()) {
+        shell('quizzes', '<button class="link" data-action="nav" data-route="quizzes">‹ الاختبارات</button>' +
+          '<div class="card"><p class="small" style="margin:0">الاختبار ده بيفتح ' + fmtShort(t0.scheduled_on) +
+          ' — الدرس لسه ماجاش وقته.</p></div>');
+        return;
+      }
+    }
     shell('quizzes', '<div class="card center"><p class="muted small">جاري تحميل الاختبار…</p></div>');
     DB.quizDetail(id).then(function (q) {
       if (!q || !q.questions || !q.questions.length) {
@@ -4373,8 +4389,12 @@ window.SEED_CURRICULUM = {
     if (f.id === 'profile-form') {
       var pb = f.querySelector('button[type=submit]');
       if (pb) { pb.disabled = true; pb.textContent = 'بيتحفظ…'; }
+      var newTrack = fd.get('track_id');
+      var newSpec = fd.get('specialty_id') || null;
+      var allowedSpecs = DB.specialtiesOf(newTrack).map(function (x) { return x.id; });
+      if (!newSpec || allowedSpecs.indexOf(newSpec) === -1) newSpec = allowedSpecs[0] || null;
       DB.updateProfile({
-        name: fd.get('name'), track_id: fd.get('track_id'), specialty_id: fd.get('specialty_id') || null
+        name: fd.get('name'), track_id: newTrack, specialty_id: newSpec
       }).then(function (r) {
         if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
         toast(r && r.error ? r.error : 'بياناتك اتحفظت');
@@ -4554,6 +4574,20 @@ window.SEED_CURRICULUM = {
     }
   });
 
+  function refillSettingsSpecialties(trackId) {
+    var sel = document.getElementById('set-spec');
+    var field = document.getElementById('set-spec-field');
+    if (!sel || !field) return;
+    var list = DB.specialtiesOf(trackId);
+    if (!list.length) { field.style.display = 'none'; sel.innerHTML = ''; return; }
+    field.style.display = '';
+    sel.innerHTML = list.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'set-track') refillSettingsSpecialties(e.target.value);
+  });
+
   document.addEventListener('input', function (e) {
     if (e.target.id === 'student-search') {
       var q = e.target.value.trim();
@@ -4570,13 +4604,7 @@ window.SEED_CURRICULUM = {
       return;
     }
     if (e.target.id === 'set-track') {
-      var sel = document.getElementById('set-spec');
-      var field = document.getElementById('set-spec-field');
-      if (!sel || !field) return;
-      var list = DB.specialtiesOf(e.target.value);
-      if (!list.length) { field.style.display = 'none'; sel.innerHTML = ''; return; }
-      field.style.display = '';
-      sel.innerHTML = list.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+      refillSettingsSpecialties(e.target.value);
       return;
     }
     if (e.target.id === 'track-select') {
