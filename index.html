@@ -1104,7 +1104,7 @@ window.SEED_CURRICULUM = {
       subscriptions: [], payment_requests: [],
       quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], prefs: { muted: [] },
       points_events: [], challenges: [], sessions: [],
-      settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: true, free_window: null },
+      settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: true, free_window: null, student_cap: 100 },
       audit: []
     };
   }
@@ -1271,7 +1271,7 @@ window.SEED_CURRICULUM = {
     }
     (raw.settings || []).forEach(function (r) {
       var v = r.value;
-      if (r.key === 'price' || r.key === 'days') d.settings[r.key] = Number(v);
+      if (r.key === 'price' || r.key === 'days' || r.key === 'student_cap') d.settings[r.key] = Number(v);
       else if (r.key === 'trial_mode') d.settings.trial_mode = !(v === false || v === 'false');
       else if (r.key === 'free_window') d.settings.free_window = (v && v.until) ? String(v.until) : null;
       else d.settings[r.key] = v;
@@ -1280,6 +1280,13 @@ window.SEED_CURRICULUM = {
       return { id: r.id, actor_id: r.actor_id, action: r.action, entity: r.entity, entity_id: r.entity_id, meta: r.meta, created_at: r.created_at };
     });
     return d;
+  }
+
+  function signupState() {
+    return request('/rest/v1/rpc/signup_state', { method: 'POST', body: {} }).catch(function () { return null; });
+  }
+  function waitlistRows() {
+    return request('/rest/v1/waitlist?select=id,name,phone,created_at&order=created_at.desc').catch(function () { return []; });
   }
 
   function loadAccess() {
@@ -1400,7 +1407,23 @@ window.SEED_CURRICULUM = {
     if (data.terms === false) return Promise.resolve({ error: 'لازم توافق على الشروط وسياسة الخصوصية.' });
 
     var userId = null;
-    return fetch(SUPABASE_URL + '/auth/v1/signup', {
+    return request('/rest/v1/rpc/signup_state', { method: 'POST', body: {} }).catch(function () { return null; })
+      .then(function (state) {
+        if (state && state.full) {
+          return request('/rest/v1/waitlist', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=minimal' },
+            body: { name: String(data.name).trim(), phone: p }
+          }).catch(function () { return null; }).then(function () {
+            return { error: 'العدد اكتمل — أول ' + ar(state.cap) + ' طالب بس في المرحلة الأولى. سجّلنا اسمك ورقمك في قائمة الانتظار، وهنكلّمك أول ما يفتح مكان. مش محتاج تعمل حاجة تانية.' };
+          });
+        }
+        return null;
+      })
+      .then(function (blocked) { return blocked ? blocked : createAccount(); });
+
+    function createAccount() {
+      return fetch(SUPABASE_URL + '/auth/v1/signup', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: phoneEmail(p), password: String(data.password) })
@@ -1445,7 +1468,8 @@ window.SEED_CURRICULUM = {
       if (/email confirmation/i.test(m)) { clearSession(); return { error: 'الحساب اتعمل بس محتاج تأكيد. كلّم الإدارة.' }; }
       clearSession();
       return { error: authError(e) };
-    });
+      });
+    }
   }
 
   function localDay(iso) {
@@ -3333,7 +3357,34 @@ window.SEED_CURRICULUM = {
         if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
       });
     }
-    return '<div class="grid-3">' +
+    if (!ui.waitlist) {
+      ui.waitlist = [];
+      DB.waitlistRows().then(function (rows) { ui.waitlist = rows || []; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
+    }
+    if (!ui.signupState) {
+      ui.signupState = null;
+      DB.signupState().then(function (s) { ui.signupState = s; if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin(); });
+    }
+    var ss = ui.signupState || { cap: DB.settings().student_cap || 100, taken: 0, left: 0, full: false };
+    var wl = ui.waitlist || [];
+    return '<div class="card"><div class="row between"><b style="font-size:14px">سقف المرحلة الأولى</b>' +
+      '<span class="pill ' + (ss.full ? 'red' : 'green') + '">' + ar(ss.taken) + ' من ' + ar(ss.cap) + '</span></div>' +
+      '<p class="muted small" style="margin:6px 0 10px">' + (ss.full
+        ? 'العدد اكتمل — أي حساب جديد بيروح قائمة الانتظار.'
+        : 'فاضل ' + ar(ss.left) + ' مكان. اللي بعدهم بيروح قائمة الانتظار تلقائياً.') + '</p>' +
+      '<form data-form="cap"><div class="row" style="gap:8px;align-items:flex-end">' +
+      '<label class="field grow" style="margin:0"><span>الحد الأقصى</span>' +
+      '<input class="input" name="cap" inputmode="numeric" value="' + ar(ss.cap) + '" dir="ltr"></label>' +
+      '<button class="btn sm" type="submit">حفظ</button></div></form></div>' +
+      '<div class="sec"><h2>قائمة الانتظار</h2><span class="muted tiny">' + ar(wl.length) + ' واحد</span></div>' +
+      (wl.length
+        ? '<div class="stack">' + wl.map(function (w) {
+            return '<div class="list-row"><div class="grow"><b class="small">' + esc(w.name) + '</b>' +
+              '<span class="muted tiny" dir="ltr">' + esc(w.phone) + '</span></div>' +
+              '<span class="muted tiny">' + (w.created_at ? fmtShort(String(w.created_at).slice(0, 10)) : '') + '</span></div>';
+          }).join('') + '</div>'
+        : '<div class="card"><div class="empty">مفيش حد في الانتظار.</div></div>') +
+      '<div class="grid-3" style="margin-top:14px">' +
       '<div class="stat"><b>' + ar(st.students) + '</b><span>طالب</span></div>' +
       '<div class="stat"><b>' + ar(st.active) + '</b><span>حساب شغال</span></div>' +
       '<div class="stat"><b>' + ar(st.avgPct) + '٪</b><span>متوسط الإنجاز</span></div>' +
@@ -4351,6 +4402,14 @@ window.SEED_CURRICULUM = {
         viewAdmin();
       });
       return;
+    }
+    if (kind === 'cap') {
+      var cap = parseInt(String(fd.get('cap') || '').replace(/[^0-9]/g, ''), 10);
+      if (!cap || cap < 1) { toast('اكتب رقم أكبر من صفر'); return; }
+      DB.setSetting('student_cap', cap, u.id);
+      ui.signupState = null;
+      toast('السقف بقى ' + ar(cap) + ' طالب');
+      viewAdmin(); return;
     }
     if (kind === 'settings') {
       var v1 = String(fd.get('vodafone_1') || '').trim();
