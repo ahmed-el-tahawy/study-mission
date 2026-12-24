@@ -2423,7 +2423,7 @@ window.SEED_CURRICULUM = {
     var iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
     return f >= iso ? f : null;
   }
-  function freeOrTrial() { var fw = freeWindow(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : 'أول يومين مجاناً'; }
+  function freeOrTrial() { var fw = freeWindow(); var c = DB.settings(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم'; }
   /* banner removed on the user's request; trial_mode and the free window are unchanged */
   function trialStrip() {
     return '';
@@ -2443,14 +2443,41 @@ window.SEED_CURRICULUM = {
   }
   function priceLine() {
     var c = DB.settings();
-    if (freeWindow()) return 'مجاني للكل لحد ' + fmtShort(freeWindow());
-    return 'أول يومين مجاناً · بعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم';
+    if (freeWindow()) return 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' · بعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم';
+    return ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم · من غير تجديد تلقائي';
+  }
+  function janBatchBlock() {
+    return '<div class="card gold" id="jan-batch-card">' +
+      '<div class="row between"><b style="font-size:14px">دفعة يناير</b>' +
+      '<span class="pill purple" id="jan-seats">١٠٠ مقعد</span></div>' +
+      '<p class="muted small" style="margin:6px 0 10px">هنستقبل ١٠٠ طالب بس من تانية بكالوريا في دفعة يناير — وفي فبراير هنكبّر العدد.</p>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+      '<button class="btn" style="flex:1 1 150px" data-action="auth-go" data-mode="register" id="jan-cta">احجز مقعدك</button>' +
+      '<button class="btn ghost sm" data-action="nav" data-route="pricing">التفاصيل</button></div>' +
+      '<p class="hint" id="jan-note">المقاعد بتتحسب من عدد الحسابات المقبولة فعلاً.</p></div>';
+  }
+  function fillJanSeats() {
+    var el = document.getElementById('jan-seats');
+    if (!el) return;
+    DB.signupState().then(function (st) {
+      var seats = document.getElementById('jan-seats'), cta = document.getElementById('jan-cta'), note = document.getElementById('jan-note');
+      if (!st || !seats) return;
+      if (st.full) {
+        seats.textContent = 'اكتملت دفعة يناير';
+        seats.className = 'pill red';
+        if (cta) cta.textContent = 'سجّل في قائمة انتظار فبراير';
+        if (note) note.textContent = 'اكتملت دفعة يناير — سجّل في قائمة انتظار فبراير وهنكلمك أول ما يفتح.';
+      } else {
+        seats.textContent = 'فاضل ' + ar(st.left) + ' مقعد من ' + ar(st.cap);
+        if (note) note.textContent = 'المقاعد بتتحسب من عدد الحسابات المقبولة فعلاً.';
+      }
+    }).catch(function () {});
   }
   function faqBlock() {
     var c = DB.settings();
     var items = [
       ['المنصة دي دروس ولا تنظيم مذاكرة؟', 'تنظيم مذاكرة ومهام ومتابعة تقدم، مش بديل عن المدرسة أو الدروس.'],
-      ['بكام الاشتراك؟', (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لأي حساب جديد، وبعدها ') + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
+      ['بكام الاشتراك؟', (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
       ['أدفع إزاي؟', 'فودافون كاش، وبتبعت صورة إثبات التحويل من داخل حسابك وبنفعّل اشتراكك يدوياً.'],
       ['فيه خصم تلقائي؟', 'لا، التجديد يدوي كل ' + ar(c.days) + ' يوم.'],
       ['لو عايز أسترد فلوسي؟', 'استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.'],
@@ -2474,7 +2501,7 @@ window.SEED_CURRICULUM = {
       ['🔔', 'إشعارات تذكير بالمذاكرة', 'إشعار جوه المنصة بمهام النهاردة، وقبل ما اشتراكك يخلص.']
     ];
     var steps = [
-      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. ' + (freeWindow() ? 'مجاني لحد ' + fmtShort(freeWindow()) + '.' : 'أول يومين مجاناً.')],
+      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. ' + (freeWindow() ? 'مجاني لحد ' + fmtShort(freeWindow()) + '.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.')],
       ['استلم مهامك اليومية', 'الخطة بتتظبط على مسارك، وكل يوم تلاقي مهامك مستنياك بمواعيدها.'],
       ['ذاكر واجمع نقاط وتابع تقدمك', 'علّم المهمة لما تخلص، وشوف نقاطك ومستواك وترتيبك في مسارك.']
     ];
@@ -2496,10 +2523,12 @@ window.SEED_CURRICULUM = {
         '<h1>حوّل مذاكرتك إلى مهمة،<br>وحوّل إنجازك إلى نتيجة</h1>' +
         '<p>منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، ونقاط ولوحة صدارة تخليك تكمل.</p>' +
         '<div class="lp-cta">' +
-          '<button class="btn" data-action="auth-go" data-mode="register">' + (freeWindow() ? 'ابدأ مجاناً' : 'ابدأ يومين مجاناً') + '</button>' +
+          '<button class="btn" data-action="auth-go" data-mode="register">' + 'اعمل حسابك' + '</button>' +
           '<button class="btn ghost" data-action="auth-go" data-mode="login">عندي حساب</button>' +
         '</div>' +
       '</header>' +
+
+      '<section class="lp-sec">' + janBatchBlock() + '</section>' +
 
       '<section class="lp-sec"><h2>إيه اللي بتاخده</h2>' +
         '<p class="lp-sub">كل حاجة مكتوبة هنا موجودة جوه المنصة فعلاً.</p>' +
@@ -2529,7 +2558,7 @@ window.SEED_CURRICULUM = {
           '<li>من غير خصم تلقائي — التجديد بإيدك كل ' + ar(cfg.days) + ' يوم</li>' +
           '</ul>' +
           '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">' +
-          '<button class="btn" style="flex:1 1 170px" data-action="auth-go" data-mode="register">' + (freeWindow() ? 'ابدأ مجاناً' : 'ابدأ يومين مجاناً') + '</button>' +
+          '<button class="btn" style="flex:1 1 170px" data-action="auth-go" data-mode="register">' + 'اعمل حسابك' + '</button>' +
           '<button class="btn ghost sm" style="flex:0 0 auto" data-action="nav" data-route="pricing">كل التفاصيل</button></div>' +
         '</div></section>' +
 
@@ -2546,6 +2575,7 @@ window.SEED_CURRICULUM = {
         '<p class="hint" style="margin-top:14px">منصة ستادي ميشن — تنظيم مذاكرة لطلاب تانية بكالوريا</p>' +
       '</footer>' +
       '</div>';
+    fillJanSeats();
   }
 
   /* ---------------- forgot password ---------------- */
@@ -2616,10 +2646,35 @@ window.SEED_CURRICULUM = {
       '<button class="btn" type="submit">غيّر كلمة السر</button>' +
       '</form></div>' +
 
+      subSettingsCard(u) +
       '<div class="card"><b style="font-size:14px">الخروج من الحساب</b>' +
       '<p class="muted small" style="margin:6px 0 10px">هترجع لصفحة الهبوط، ومحتاج تدخل تاني بكلمة السر.</p>' +
       '<button class="btn ghost" data-action="logout" style="width:100%">تسجيل خروج</button></div>' +
       '<div class="card center">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>');
+  }
+
+  function subSettingsCard(u) {
+    var st = DB.subscriptionState(u.id);
+    var c = DB.settings();
+    var label, pill, note;
+    if (st.active && st.freeWindow) {
+      label = 'مجاني للكل لحد ' + fmtShort(st.sub.ends_on); pill = 'مفتوح للكل';
+      note = 'مش محتاج تحوّل فلوس دلوقتي. بعد ' + fmtDate(st.sub.ends_on) + ' الاشتراك ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.';
+    } else if (st.active) {
+      label = 'اشتراكك شغال لحد ' + fmtShort(st.sub.ends_on); pill = 'فاضل ' + ar(st.daysLeft) + ' يوم';
+      note = 'بينتهي ' + fmtDate(st.sub.ends_on) + ' ومش بيتجدد تلقائي.';
+    } else if (st.pending) {
+      label = 'طلبك تحت المراجعة'; pill = 'قيد المراجعة';
+      note = 'هنراجع التحويل ونفعّل الاشتراك خلال ٢٤ ساعة.';
+    } else {
+      label = 'الاشتراك مش شغال'; pill = 'منتهي';
+      note = 'جدّد بـ' + ar(c.price) + ' جنيه لكل ' + ar(c.days) + ' يوم عن طريق فودافون كاش.';
+    }
+    return '<div class="card"><div class="row between"><b style="font-size:14px">الاشتراك</b>' +
+      '<span class="pill ' + (st.active ? 'green' : 'gold') + '">' + pill + '</span></div>' +
+      '<p class="muted small" style="margin:6px 0 10px"><b>' + label + '</b> — ' + note + '</p>' +
+      '<button class="btn ghost" data-action="nav" data-route="subscribe" style="width:100%">' +
+      (st.active ? 'تفاصيل الاشتراك والتجديد' : 'جدّد الاشتراك') + '</button></div>';
   }
 
   /* ---------------- focus sessions ---------------- */
@@ -2751,7 +2806,7 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<h1>' + (reg ? 'اعمل حسابك في دقيقة' : 'ادخل على حسابك') + '</h1>' +
       '<p class="muted small" style="margin:0 0 14px">' +
-      (reg ? (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' — من غير كارت ولا دفع.' : 'أول يومين مجاناً لأي حساب جديد — من غير كارت ولا دفع.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
+      (reg ? (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' — من غير دفع.' : ar(DB.settings().price) + ' جنيه كل ' + ar(DB.settings().days) + ' يوم.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
       '</p>' +
       '<div class="card">' +
       '<div class="tabs">' +
@@ -3202,10 +3257,10 @@ window.SEED_CURRICULUM = {
         '<p class="muted small" style="margin:6px 0 0">كل حاجة في المنصة مفتوحة من غير دفع لحد ' + fmtDate(st.sub.ends_on) +
         '. بعد كده الاشتراك ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — مش محتاج تعمل أي حاجة دلوقتي ومش محتاج تحوّل فلوس.</p></div>';
     } else if (st.active && st.trial) {
-      statusCard = '<div class="card gold"><div class="row between"><b>تجربتك المجانية شغالة</b>' +
-        '<span class="pill trial">لحد ' + fmtShort(st.sub.ends_on) + '</span></div>' +
-        '<p class="muted small" style="margin:6px 0 0">يومين مجاناً من غير دفع. بعدهم الاشتراك ' +
-        ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — تقدر تفعّله في أي وقت من تحت.</p></div>';
+      statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك شغال</b>' +
+        '<span class="pill green">لحد ' + fmtShort(st.sub.ends_on) + '</span></div>' +
+        '<p class="muted small" style="margin:6px 0 0">بينتهي ' + fmtDate(st.sub.ends_on) + '. بعد كده الاشتراك ' +
+        ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — تقدر تجدده من تحت.</p></div>';
     } else if (st.active) {
       statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك شغال</b>' +
         '<span class="pill green">فاضل ' + ar(st.daysLeft) + ' يوم</span></div>' +
@@ -3262,10 +3317,9 @@ window.SEED_CURRICULUM = {
       '</form></div>';
 
     var fwEnd = freeWindow();
-    var warn = trialOn() ? '<div class="pay-warn">' +
+    var warn = fwEnd ? '<div class="pay-warn">' +
       '<div class="head">⚠ متحوّلش فلوس دلوقتي</div>' +
-      '<p>' + (fwEnd ? 'المنصة مجانية للكل لحد ' + fmtShort(fwEnd) + '، ومش مطلوب منك أي تحويل قبل كده. ' : 'دي نسخة تجريبية شغالة للعرض. ') +
-      'الدفع هيفتح بعد كده، والأرقام اللي تحت معروضة بس عشان تشوف شكل الخطوة.</p>' +
+      '<p>المنصة مجانية للكل لحد ' + fmtShort(fwEnd) + '، ومش مطلوب منك أي تحويل قبل كده. الدفع بيبدأ بعد كده.</p>' +
       '</div>' : '';
 
     var body = statusCard + pay + warn + (st.active ? '' : instr + form) +
@@ -3287,23 +3341,18 @@ window.SEED_CURRICULUM = {
     var titles = { pricing: 'الأسعار', terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' };
     var content = {
       pricing:
-        '<div class="card"><b>السعر</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لأي حساب جديد، وبعدها ') +
+        '<div class="card"><b>السعر</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') +
           ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
-        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل. الإدارة بتراجع وتفعّل الاشتراك يدوياً.</p>' +
-          '<p class="hint">أرقام التحصيل بتظهر جوه حسابك بس، في صفحة الاشتراك، بعد ما تسجل.</p></div>' +
-        (trialOn()
-          ? '<div class="card"><b>مرحلة التجربة</b><p class="muted small">' +
-            (freeWindow() ? 'المنصة مجانية للكل لحد ' + fmtShort(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. ' : '') +
-            'الدفع غير مفعّل حالياً لأننا في مرحلة تجريبية، والأسعار دي هي اللي هتتطبق عند الإطلاق.</p></div>'
-          : '') +
-        '<div class="card"><b>الدفعة الأولى</b><p class="muted small">١٠٠ طالب كحد أقصى في المرحلة الأولى.</p></div>' +
+        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل على واتساب الدعم. الإدارة بتراجع التحويل وتفعّل الاشتراك يدوياً خلال ٢٤ ساعة.</p>' +
+          '<p class="hint">أرقام فودافون كاش بتظهر جوه حسابك في صفحة الاشتراك بعد ما تسجل، ومفيش وسيلة دفع غيرها.</p></div>' +
+        '<div class="card"><b>الدفعة الأولى</b><p class="muted small">دفعة يناير: ١٠٠ طالب كحد أقصى من تانية بكالوريا، وفي فبراير هنكبّر العدد.</p></div>' +
         '<h2 style="font-size:15px;margin:20px 0 10px">أسئلة شائعة</h2>' + faqBlock() +
         '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
         '<p class="hint center">سعر واحد لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>',
       terms:
         '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
-        '<div class="card"><b>الاشتراك</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لكل حساب جديد، وبعدها ') + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
+        '<div class="card"><b>الاشتراك</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : '') + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
         '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
         '<div class="card"><b>الاسترداد</b><p class="muted small">استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.</p></div>' +
         '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس ومواعيدها في الخطة، وأسئلة الاختبارات التدريبية. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
