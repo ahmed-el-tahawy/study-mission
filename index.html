@@ -3836,8 +3836,7 @@ window.SEED_CURRICULUM = {
       '<div class="sec"><h2>السجل</h2></div>' + history +
       '<div class="sec"><h2>أرقام التحصيل</h2></div>' +
       '<form class="card" data-form="settings">' +
-        '<label class="field"><span>فودافون كاش — رقم ١</span><input class="input" name="vodafone_1" value="' + esc((cfg.vodafone_cash || [])[0] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
-        '<label class="field"><span>فودافون كاش — رقم ٢</span><input class="input" name="vodafone_2" value="' + esc((cfg.vodafone_cash || [])[1] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
+        '<label class="field"><span>رقم التحصيل (فودافون كاش) — رقم واحد بس</span><input class="input" name="vodafone_1" value="' + esc((cfg.vodafone_cash || [])[0] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
         '<div class="grid-2"><label class="field"><span>السعر (جنيه)</span><input class="input" name="price" value="' + cfg.price + '" inputmode="numeric"></label>' +
         '<label class="field"><span>مدة الاشتراك (يوم)</span><input class="input" name="days" value="' + cfg.days + '" inputmode="numeric"></label></div>' +
         '<label class="field"><span>آخر يوم لحجز مقعد دفعة يناير (الاشتراك يبدأ اليوم اللي بعده — سيبها فاضية لو الحجز مفتوح)</span>' +
@@ -4812,8 +4811,7 @@ window.SEED_CURRICULUM = {
     }
     if (kind === 'settings') {
       var v1 = String(fd.get('vodafone_1') || '').trim();
-      var v2 = String(fd.get('vodafone_2') || '').trim();
-      DB.setSetting('vodafone_cash', [v1, v2].filter(Boolean), u.id);
+      DB.setSetting('vodafone_cash', v1 ? [v1] : [], u.id);
       DB.setSetting('price', parseInt(fd.get('price'), 10) || 20, u.id);
       DB.setSetting('days', parseInt(fd.get('days'), 10) || 30, u.id);
       DB.setSetting('trial_mode', !!fd.get('trial_mode'), u.id);
