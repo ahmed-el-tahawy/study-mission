@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0714" />
 <title>ستادي ميشن — تنظيم مذاكرة لطلاب تانية بكالوريا</title>
-<meta name="description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، نقاط ولوحة صدارة. أول يومين مجاناً." />
+<meta name="description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، نقاط ولوحة صدارة. ابدأ مجاناً من غير دفع." />
 <link rel="canonical" href="https://ahmed-el-tahawy.github.io/study-mission/" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0714'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23c9a86a' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23a78bfa'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="https://ahmed-el-tahawy.github.io/study-mission/og.png" />
@@ -1098,7 +1098,7 @@ window.SEED_CURRICULUM = {
       subscriptions: [], payment_requests: [],
       quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], prefs: { muted: [] },
       points_events: [], challenges: [], sessions: [],
-      settings: { price: 20, days: 30, vodafone_cash: [], instapay: '', trial_mode: true },
+      settings: { price: 20, days: 30, vodafone_cash: [], trial_mode: true, free_window: null },
       audit: []
     };
   }
@@ -1267,6 +1267,7 @@ window.SEED_CURRICULUM = {
       var v = r.value;
       if (r.key === 'price' || r.key === 'days') d.settings[r.key] = Number(v);
       else if (r.key === 'trial_mode') d.settings.trial_mode = !(v === false || v === 'false');
+      else if (r.key === 'free_window') d.settings.free_window = (v && v.until) ? String(v.until) : null;
       else d.settings[r.key] = v;
     });
     d.audit = (raw.audit_logs || []).map(function (r) {
@@ -2015,7 +2016,9 @@ window.SEED_CURRICULUM = {
   function subscriptionState(userId) {
     var sub = activeSubscription(userId);
     /* an account opened by hand answers as a normal month: no label, no special case in the UI */
+    var freeWin = false;
     if (!sub && access && access.active && session && session.user && userId === session.user.id) {
+      freeWin = !!access.free_window;
       sub = {
         id: 'access', user_id: userId, status: access.trial ? 'trial' : 'active',
         starts_on: null, ends_on: access.ends_on, created_at: null
@@ -2029,7 +2032,7 @@ window.SEED_CURRICULUM = {
     var daysLeft = sub ? Math.max(0, Math.round((new Date(sub.ends_on) - new Date(todayISO())) / 86400000)) : 0;
     var hadTrial = db.subscriptions.some(function (s) { return s.user_id === userId && s.status === 'trial'; });
     return { active: !!sub, sub: sub, trial: !!(sub && sub.status === 'trial'), trialEnded: !!(hadTrial && !sub),
-      pending: pending || null, last: last || null, daysLeft: daysLeft };
+      freeWindow: freeWin, pending: pending || null, last: last || null, daysLeft: daysLeft };
   }
 
   function submitPayment(userId, data) {
@@ -2378,6 +2381,13 @@ window.SEED_CURRICULUM = {
   var WA_HELP = 'أنا طالب في منصة ستادي ميشن ومحتاج مساعدة.';
 
   function trialOn() { return DB.settings().trial_mode !== false; }
+  /* one dated switch: the platform is free for everyone up to this day (Cairo date) */
+  function freeWindow() {
+    var f = DB.settings().free_window;
+    if (!f) return null;
+    return f >= todayISO() ? f : null;
+  }
+  function freeOrTrial() { var fw = freeWindow(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : 'أول يومين مجاناً'; }
   function trialStrip() {
     return trialOn() ? '<div class="trial-strip" role="alert">' + TRIAL + '</div>' : '';
   }
@@ -2396,14 +2406,15 @@ window.SEED_CURRICULUM = {
   }
   function priceLine() {
     var c = DB.settings();
+    if (freeWindow()) return 'مجاني للكل لحد ' + fmtShort(freeWindow());
     return 'أول يومين مجاناً · بعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم';
   }
   function faqBlock() {
     var c = DB.settings();
     var items = [
       ['المنصة دي دروس ولا تنظيم مذاكرة؟', 'تنظيم مذاكرة ومهام ومتابعة تقدم، مش بديل عن المدرسة أو الدروس.'],
-      ['بكام الاشتراك؟', 'أول يومين مجاناً لأي حساب جديد، وبعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
-      ['أدفع إزاي؟', 'فودافون كاش أو إنستاباي، وبتبعت صورة إثبات التحويل من داخل حسابك وبنفعّل اشتراكك يدوياً.'],
+      ['بكام الاشتراك؟', (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لأي حساب جديد، وبعدها ') + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
+      ['أدفع إزاي؟', 'فودافون كاش، وبتبعت صورة إثبات التحويل من داخل حسابك وبنفعّل اشتراكك يدوياً.'],
       ['فيه خصم تلقائي؟', 'لا، التجديد يدوي كل ' + ar(c.days) + ' يوم.'],
       ['لو عايز أسترد فلوسي؟', 'استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.'],
       ['نسيت كلمة السر أعمل إيه؟', 'دوس «نسيت كلمة السر؟» في صفحة الدخول واطلب إعادة التعيين واتساب.']
@@ -2426,7 +2437,7 @@ window.SEED_CURRICULUM = {
       ['🔔', 'إشعارات تذكير بالمذاكرة', 'إشعار جوه المنصة بمهام النهاردة، وقبل ما اشتراكك يخلص.']
     ];
     var steps = [
-      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. أول يومين مجاناً.'],
+      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. ' + (freeWindow() ? 'مجاني لحد ' + fmtShort(freeWindow()) + '.' : 'أول يومين مجاناً.')],
       ['استلم مهامك اليومية', 'الخطة بتتظبط على مسارك، وكل يوم تلاقي مهامك مستنياك بمواعيدها.'],
       ['ذاكر واجمع نقاط وتابع تقدمك', 'علّم المهمة لما تخلص، وشوف نقاطك ومستواك وترتيبك في مسارك.']
     ];
@@ -2448,7 +2459,7 @@ window.SEED_CURRICULUM = {
         '<h1>حوّل مذاكرتك إلى مهمة،<br>وحوّل إنجازك إلى نتيجة</h1>' +
         '<p>منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، ونقاط ولوحة صدارة تخليك تكمل.</p>' +
         '<div class="lp-cta">' +
-          '<button class="btn" data-action="auth-go" data-mode="register">ابدأ يومين مجاناً</button>' +
+          '<button class="btn" data-action="auth-go" data-mode="register">' + (freeWindow() ? 'ابدأ مجاناً' : 'ابدأ يومين مجاناً') + '</button>' +
           '<button class="btn ghost" data-action="auth-go" data-mode="login">عندي حساب</button>' +
         '</div>' +
       '</header>' +
@@ -2473,15 +2484,15 @@ window.SEED_CURRICULUM = {
         '<div class="card gold">' +
           '<div class="row between"><div><div class="big-num gold">' + ar(cfg.price) + ' جنيه</div>' +
           '<div class="muted small">كل ' + ar(cfg.days) + ' يوم</div></div>' +
-          '<span class="pill purple">أول يومين مجاناً</span></div>' +
+          '<span class="pill purple">' + freeOrTrial() + '</span></div>' +
           '<div class="hr"></div>' +
           '<ul class="muted small" style="margin:0;padding-inline-start:18px;line-height:2">' +
-          '<li>دفع فودافون كاش أو إنستاباي</li>' +
+          '<li>دفع فودافون كاش</li>' +
           '<li>تفعيل يدوي بعد مراجعة التحويل</li>' +
           '<li>من غير خصم تلقائي — التجديد بإيدك كل ' + ar(cfg.days) + ' يوم</li>' +
           '</ul>' +
           '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">' +
-          '<button class="btn" style="flex:1 1 170px" data-action="auth-go" data-mode="register">ابدأ يومين مجاناً</button>' +
+          '<button class="btn" style="flex:1 1 170px" data-action="auth-go" data-mode="register">' + (freeWindow() ? 'ابدأ مجاناً' : 'ابدأ يومين مجاناً') + '</button>' +
           '<button class="btn ghost sm" style="flex:0 0 auto" data-action="nav" data-route="pricing">كل التفاصيل</button></div>' +
         '</div></section>' +
 
@@ -2700,7 +2711,7 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<h1>' + (reg ? 'اعمل حسابك في دقيقة' : 'ادخل على حسابك') + '</h1>' +
       '<p class="muted small" style="margin:0 0 14px">' +
-      (reg ? 'أول يومين مجاناً لأي حساب جديد — من غير كارت ولا دفع.' : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
+      (reg ? (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + ' — من غير كارت ولا دفع.' : 'أول يومين مجاناً لأي حساب جديد — من غير كارت ولا دفع.') : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
       '</p>' +
       '<div class="card">' +
       '<div class="tabs">' +
@@ -2785,8 +2796,12 @@ window.SEED_CURRICULUM = {
         : '') +
       (u.role === 'student' && st.active
         ? '<div class="hr"></div><div class="row between">' +
-          '<span class="muted tiny">' + (st.trial ? 'تجربتك المجانية لحد ' : 'اشتراكك لحد ') + fmtShort(st.sub.ends_on) + '</span>' +
-          '<button class="link" data-action="nav" data-route="subscribe">' + (st.trial ? 'اشترك' : 'تجديد') + '</button></div>'
+          (st.freeWindow
+            ? '<span class="muted tiny">مجاني لحد ' + fmtShort(st.sub.ends_on) + '</span>' +
+              '<span class="pill purple">مجاني للكل</span>'
+            : '<span class="muted tiny">' + (st.trial ? 'تجربتك المجانية لحد ' : 'اشتراكك لحد ') + fmtShort(st.sub.ends_on) + '</span>' +
+              '<button class="link" data-action="nav" data-route="subscribe">' + (st.trial ? 'اشترك' : 'تجديد') + '</button>') +
+          '</div>'
         : '') +
       '</div>';
 
@@ -3138,7 +3153,12 @@ window.SEED_CURRICULUM = {
     var cfg = DB.settings();
 
     var statusCard = '';
-    if (st.active && st.trial) {
+    if (st.active && st.freeWindow) {
+      statusCard = '<div class="card gold"><div class="row between"><b>مجاني لحد ' + fmtShort(st.sub.ends_on) + '</b>' +
+        '<span class="pill purple">مفتوح للكل</span></div>' +
+        '<p class="muted small" style="margin:6px 0 0">كل حاجة في المنصة مفتوحة من غير دفع لحد ' + fmtDate(st.sub.ends_on) +
+        '. بعد كده الاشتراك ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — مش محتاج تعمل أي حاجة دلوقتي ومش محتاج تحوّل فلوس.</p></div>';
+    } else if (st.active && st.trial) {
       statusCard = '<div class="card gold"><div class="row between"><b>تجربتك المجانية شغالة</b>' +
         '<span class="pill trial">لحد ' + fmtShort(st.sub.ends_on) + '</span></div>' +
         '<p class="muted small" style="margin:6px 0 0">يومين مجاناً من غير دفع. بعدهم الاشتراك ' +
@@ -3181,8 +3201,6 @@ window.SEED_CURRICULUM = {
           '<button class="btn sm soft" data-action="copy" data-value="' + esc(n) + '">انسخ</button></div>';
       }).join('') : '<div class="list-row"><div class="grow"><b>رقم التحصيل لسه مش متظبط</b>' +
         '<span>الإدارة بتضيفه من لوحة التحكم قبل ما الطلبة تدفع.</span></div></div>') +
-      (cfg.instapay ? '<div class="list-row"><div class="grow"><b dir="ltr" style="text-align:end">' + esc(cfg.instapay) + '</b><span>إنستاباي</span></div>' +
-        '<button class="btn sm soft" data-action="copy" data-value="' + esc(cfg.instapay) + '">انسخ</button></div>' : '') +
       '</div>' +
       '<p class="hint">حوّل المبلغ بالظبط ' + ar(cfg.price) + ' جنيه من رقمك، وخد رقم العملية من رسالة التحويل.</p>' +
       '</div>';
@@ -3191,7 +3209,7 @@ window.SEED_CURRICULUM = {
       '<b style="font-size:13px">٢. ارجع هنا وابعت صورة التحويل ورقم العملية</b>' +
       '<form id="pay-form" style="margin-top:12px">' +
       '<label class="field"><span>طريقة التحويل</span><select class="input" name="method">' +
-      '<option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select></label>' +
+      '<option value="vodafone_cash">فودافون كاش</option></select></label>' +
       '<label class="field"><span>رقم العملية</span><input class="input" name="txn_ref" placeholder="زي ما هو في الرسالة" required></label>' +
       '<label class="field"><span>صورة التحويل</span>' +
       '<input class="input" type="file" accept="image/*" id="receipt" /></label>' +
@@ -3200,9 +3218,11 @@ window.SEED_CURRICULUM = {
       '<p class="hint center">مش بيتفعّل أوتوماتيك — الإدارة بتراجع وتحوّل الحساب لـ ٣٠ يوم.</p>' +
       '</form></div>';
 
+    var fwEnd = freeWindow();
     var warn = trialOn() ? '<div class="pay-warn">' +
       '<div class="head">⚠ متحوّلش فلوس دلوقتي</div>' +
-      '<p>دي نسخة تجريبية شغالة للعرض. الاشتراك مش بيتباع بفلوس لسه، والأرقام اللي تحت معروضة بس عشان تشوف شكل الخطوة — متعملش أي تحويل.</p>' +
+      '<p>' + (fwEnd ? 'المنصة مجانية للكل لحد ' + fmtShort(fwEnd) + '، ومش مطلوب منك أي تحويل قبل كده. ' : 'دي نسخة تجريبية شغالة للعرض. ') +
+      'الدفع هيفتح بعد كده، والأرقام اللي تحت معروضة بس عشان تشوف شكل الخطوة.</p>' +
       '</div>' : '';
 
     var body = statusCard + pay + warn + (st.active ? '' : instr + form) +
@@ -3224,12 +3244,14 @@ window.SEED_CURRICULUM = {
     var titles = { pricing: 'الأسعار', terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' };
     var content = {
       pricing:
-        '<div class="card"><b>السعر</b><p class="muted small">أول يومين مجاناً لأي حساب جديد، وبعدها ' +
+        '<div class="card"><b>السعر</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لأي حساب جديد، وبعدها ') +
           ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
-        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش أو إنستاباي من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل. الإدارة بتراجع وتفعّل الاشتراك يدوياً.</p>' +
+        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل. الإدارة بتراجع وتفعّل الاشتراك يدوياً.</p>' +
           '<p class="hint">أرقام التحصيل بتظهر جوه حسابك بس، في صفحة الاشتراك، بعد ما تسجل.</p></div>' +
         (trialOn()
-          ? '<div class="card"><b>مرحلة التجربة</b><p class="muted small">الدفع غير مفعّل حالياً لأننا في مرحلة تجريبية، والأسعار دي هي اللي هتتطبق عند الإطلاق.</p></div>'
+          ? '<div class="card"><b>مرحلة التجربة</b><p class="muted small">' +
+            (freeWindow() ? 'المنصة مجانية للكل لحد ' + fmtShort(freeWindow()) + '، ومش مطلوب منك أي تحويل قبل كده. ' : '') +
+            'الدفع غير مفعّل حالياً لأننا في مرحلة تجريبية، والأسعار دي هي اللي هتتطبق عند الإطلاق.</p></div>'
           : '') +
         '<div class="card"><b>الدفعة الأولى</b><p class="muted small">١٠٠ طالب كحد أقصى في المرحلة الأولى.</p></div>' +
         '<h2 style="font-size:15px;margin:20px 0 10px">أسئلة شائعة</h2>' + faqBlock() +
@@ -3238,8 +3260,8 @@ window.SEED_CURRICULUM = {
       terms:
         '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
-        '<div class="card"><b>الاشتراك</b><p class="muted small">أول يومين مجاناً لكل حساب جديد، وبعدها ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
-        '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش أو إنستاباي، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
+        '<div class="card"><b>الاشتراك</b><p class="muted small">' + (freeWindow() ? 'مجاني للكل لحد ' + fmtShort(freeWindow()) + '، وبعدها ' : 'أول يومين مجاناً لكل حساب جديد، وبعدها ') + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
+        '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
         '<div class="card"><b>الاسترداد</b><p class="muted small">استرداد كامل خلال ٤٨ ساعة من التفعيل، بشرط إنه يكون خلص أقل من ٥ دروس — عن طريق واتساب الدعم من نفس رقم الموبايل المسجل.</p></div>' +
         '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس ومواعيدها في الخطة، وأسئلة الاختبارات التدريبية. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
         '<div class="card"><b>تعديل الشروط</b><p class="muted small">أي تغيير في الشروط بيظهر هنا، وبيتم إبلاغك داخل المنصة قبل ما يسري عليك.</p></div>' +
@@ -3388,7 +3410,7 @@ window.SEED_CURRICULUM = {
         '<div class="muted small" style="margin-top:4px">' + esc(p.student_phone || '') + '</div>' +
         '<div class="hr"></div>' +
         '<div class="row between"><span class="muted small">المبلغ</span><b>' + ar(p.amount) + ' جنيه</b></div>' +
-        '<div class="row between"><span class="muted small">طريقة التحويل</span><b>' + (p.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش') + '</b></div>' +
+        '<div class="row between"><span class="muted small">طريقة التحويل</span><b>فودافون كاش</b></div>' +
         '<div class="row between"><span class="muted small">رقم العملية</span><b style="font-family:monospace;direction:ltr">' + esc(p.txn_ref) + '</b></div>' +
         '<div class="row between"><span class="muted small">وقت الإرسال</span><span class="small">' + fmtDate(p.submitted_at.slice(0, 10)) + '</span></div>' +
         (p.receipt ? '<details style="margin-top:10px"><summary class="link">شوف صورة التحويل</summary>' +
@@ -3425,9 +3447,10 @@ window.SEED_CURRICULUM = {
       '<form class="card" data-form="settings">' +
         '<label class="field"><span>فودافون كاش — رقم ١</span><input class="input" name="vodafone_1" value="' + esc((cfg.vodafone_cash || [])[0] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
         '<label class="field"><span>فودافون كاش — رقم ٢</span><input class="input" name="vodafone_2" value="' + esc((cfg.vodafone_cash || [])[1] || '') + '" placeholder="010xxxxxxxxx" dir="ltr"></label>' +
-        '<label class="field"><span>إنستاباي (اختياري)</span><input class="input" name="instapay" value="' + esc(cfg.instapay) + '" placeholder="username@instapay" dir="ltr"></label>' +
         '<div class="grid-2"><label class="field"><span>السعر (جنيه)</span><input class="input" name="price" value="' + cfg.price + '" inputmode="numeric"></label>' +
         '<label class="field"><span>مدة الاشتراك (يوم)</span><input class="input" name="days" value="' + cfg.days + '" inputmode="numeric"></label></div>' +
+        '<label class="field"><span>مجاني للكل لحد (تاريخ — سيبها فاضية عشان تقفل الفترة المجانية)</span>' +
+        '<input class="input" name="free_window" type="date" value="' + esc(cfg.free_window || '') + '" dir="ltr"></label>' +
         '<label class="check"><input type="checkbox" name="trial_mode"' + (cfg.trial_mode !== false ? ' checked' : '') + '>' +
         '<span>شريط «نسخة تجريبية» ظاهر، وصفحة الأسعار بتقول إن الدفع مش مفعّل. اقفله عند الإطلاق.</span></label>' +
         '<button class="btn" type="submit">حفظ</button>' +
@@ -4325,10 +4348,11 @@ window.SEED_CURRICULUM = {
       var v1 = String(fd.get('vodafone_1') || '').trim();
       var v2 = String(fd.get('vodafone_2') || '').trim();
       DB.setSetting('vodafone_cash', [v1, v2].filter(Boolean), u.id);
-      DB.setSetting('instapay', String(fd.get('instapay') || '').trim(), u.id);
       DB.setSetting('price', parseInt(fd.get('price'), 10) || 20, u.id);
       DB.setSetting('days', parseInt(fd.get('days'), 10) || 30, u.id);
       DB.setSetting('trial_mode', !!fd.get('trial_mode'), u.id);
+      var fw = String(fd.get('free_window') || '').trim();
+      DB.setSetting('free_window', fw ? { until: fw } : {}, u.id);
       toast('اتحفظت الإعدادات'); viewAdmin(); return;
     }
   });
