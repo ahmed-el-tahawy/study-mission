@@ -1310,7 +1310,7 @@ window.SEED_CURRICULUM = {
   function preregList() {
     return request('/rest/v1/rpc/admin_prereg_list', { method: 'POST', body: {} })
       .then(function (rows) { return Array.isArray(rows) ? rows : []; })
-      .catch(function () { return []; });
+      .catch(function (e) { return { error: (e && e.message) || 'failed' }; });
   }
   function preregRemove(id) {
     return request('/rest/v1/rpc/admin_prereg_remove', { method: 'POST', body: { p_id: id } })
@@ -4471,17 +4471,29 @@ window.SEED_CURRICULUM = {
 
   function adminPrereg() {
     var stale = !ui.preregAt || (Date.now() - ui.preregAt) > 5000;
-    if (stale) {
-      ui.preregAt = Date.now();
-      if (!ui.prereg) ui.prereg = [];
+    if (stale && !ui.preregLoading) {
+      ui.preregLoading = true;
+      ui.preregErr = null;
       DB.preregList().then(function (rows) {
-        ui.prereg = rows || []; ui.preregAt = Date.now();
+        ui.preregLoading = false;
+        ui.preregAt = Date.now();
+        if (rows && rows.error) { ui.preregErr = rows.error; ui.prereg = null; }
+        else { ui.prereg = rows || []; ui.preregErr = null; }
         if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
       });
       DB.preregState().then(function (st) {
         ui.preregState = st;
         if ((location.hash || '').indexOf('#/admin') === 0) viewAdmin();
       });
+    }
+    if (ui.preregErr) {
+      return '<div class="card"><div class="row between"><b style="font-size:14px">دفعة يناير</b>' +
+        '<span class="pill red">مش قادر أجيب البيانات</span></div>' +
+        '<p class="muted small" style="margin:6px 0 0">الطلب فشل، فمفيش أرقام أعرضها. ده مش معناه إن الحجوزات اتشالت — دوس جرّب تاني.</p>' +
+        '<button class="btn sm" data-action="admin-prereg-retry" style="margin-top:10px">جرّب تاني</button></div>';
+    }
+    if (ui.prereg === null || ui.prereg === undefined) {
+      return '<div class="card center"><div class="muted small">بنجيب الحجوزات…</div></div>';
     }
     var list = ui.prereg || [];
     var st = ui.preregState || { cap: DB.settings().student_cap || 100, accepted: 0, left: 0, full: false };
@@ -5500,6 +5512,7 @@ window.SEED_CURRICULUM = {
     if (a === 'pick-day') { ui.day = el.getAttribute('data-day'); viewPlan(); return; }
     if (a === 'open-subject') { location.hash = '#/subjects/' + el.getAttribute('data-id'); return; }
     if (a === 'admin-tab') { location.hash = '#/admin/' + el.getAttribute('data-tab'); return; }
+    if (a === 'admin-prereg-retry') { ui.preregAt = 0; ui.preregErr = null; ui.preregLoading = false; viewAdmin(); return; }
     if (a === 'admin-prereg-remove') {
       DB.preregRemove(el.getAttribute('data-id')).then(function (r) {
         toast(r && r.error ? r.error : (r && r.promoted ? 'اتشال، واترقّى واحد من الانتظار' : 'اتشال'));
