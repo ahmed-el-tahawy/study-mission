@@ -2385,7 +2385,9 @@ window.SEED_CURRICULUM = {
   function freeWindow() {
     var f = DB.settings().free_window;
     if (!f) return null;
-    return f >= todayISO() ? f : null;
+    var n = new Date();
+    var iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    return f >= iso ? f : null;
   }
   function freeOrTrial() { var fw = freeWindow(); return fw ? 'مجاني للكل لحد ' + fmtShort(fw) : 'أول يومين مجاناً'; }
   function trialStrip() {
