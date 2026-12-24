@@ -1914,9 +1914,11 @@ window.SEED_CURRICULUM = {
     return tasksOf(userId).filter(function (t) { return t.scheduled_on === date; });
   }
 
+  function isHardQuiz(q) { return !!q && /^تحدي صعب/.test(String(q.title || '')); }
+
   function quizForLesson(lessonId) {
     if (!lessonId) return null;
-    return db.quizzes.find(function (q) { return q.published && q.lesson_id === lessonId; }) || null;
+    return db.quizzes.find(function (q) { return q.published && q.lesson_id === lessonId && !isHardQuiz(q); }) || null;
   }
 
   function toggleTask(userId, taskId) {
@@ -4675,7 +4677,9 @@ window.SEED_CURRICULUM = {
       return;
     }
     var myTasks = DB.tasksOf(u.id);
-    body += '<div class="list">' + list.map(function (q) {
+    var hardList = list.filter(isHardQuiz);
+    var normalList = list.filter(function (q) { return !isHardQuiz(q); });
+    body += normalList.length ? '<div class="list">' + normalList.map(function (q) {
       var best = DB.bestFor(q.id, u.id);
       var tries = DB.attemptsOf(u.id, q.id).length;
       var t = myTasks.find(function (x) { return x.lesson && x.lesson.id === q.lesson_id; });
@@ -4689,14 +4693,31 @@ window.SEED_CURRICULUM = {
           ? '<span class="pill purple">يفتح ' + fmtShort(opensOn) + '</span>'
           : '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '">' + (best ? 'جرّب تاني' : 'ابدأ') + '</button>') +
         '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' : '<div class="card"><p class="muted small">مفيش اختبارات دروس متاحة دلوقتي.</p></div>';
+
+    if (hardList.length) {
+      body += '<div class="sec"><h2>تحدي صعب</h2><span class="muted tiny">' + ar(hardList.length) + '</span></div>' +
+        '<p class="muted small" style="margin:0 0 10px">أسئلة أصعب من اختبارات الدروس، تقدر تلعبها في أي وقت للتمرين. مش مرتبطة بدرس.</p>' +
+        '<div class="stack">' + hardList.map(function (q) {
+          var best = DB.bestFor(q.id, u.id);
+          var tries = DB.attemptsOf(u.id, q.id).length;
+          var subj = String(q.title || '').replace(/^تحدي صعب:\s*/, '');
+          return '<div class="card tight"><div class="row between">' +
+            '<b class="small">' + esc(q.title) + '</b>' +
+            '<span class="pill gold">' + esc(subj) + '</span></div>' +
+            '<div class="muted tiny" style="margin-top:4px">' + ar(q.duration) + ' دقيقة · ' +
+            (best ? 'أفضل نتيجة: ' + ar(best.score) + ' من ' + ar(best.total) + ' · ' + ar(tries) + ' محاولة' : 'لسه ما جربتش') + '</div>' +
+            '<button class="btn sm" data-action="start-quiz" data-id="' + q.id + '" style="margin-top:10px">' +
+            (best ? 'جرّب تاني' : 'ابدأ') + '</button></div>';
+        }).join('') + '</div>';
+    }
     shell('quizzes', body);
   }
 
   function viewQuiz(id) {
     var u0 = current();
     var q0 = DB.quizById(id);
-    if (q0 && q0.lesson_id && u0) {
+    if (q0 && q0.lesson_id && u0 && !isHardQuiz(q0)) {
       var t0 = DB.tasksOf(u0.id).find(function (x) { return x.lesson && x.lesson.id === q0.lesson_id; });
       if (t0 && t0.status !== 'done' && t0.scheduled_on > DB.today()) {
         shell('quizzes', '<button class="link" data-action="nav" data-route="quizzes">‹ الاختبارات</button>' +
