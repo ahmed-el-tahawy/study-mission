@@ -1,7 +1,7 @@
 # STUDY MISSION — ستادي ميشن
 
 منصة تنظيم مذاكرة لطلاب تانية بكالوريا (عربي RTL، هوية داكنة نavy/بنفسجي/دهبي).
-Live: https://ahmed-el-tahawy.github.io/study-mission/
+Live: https://study-mission.pages.dev/
 
 ## Files
 

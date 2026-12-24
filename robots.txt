@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ahmed-el-tahawy.github.io/study-mission/sitemap.xml
+Sitemap: https://study-mission.pages.dev/sitemap.xml
