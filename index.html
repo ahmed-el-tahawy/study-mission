@@ -2657,7 +2657,7 @@ window.SEED_CURRICULUM = {
     var suffix = hh < 12 ? 'ص' : 'م';
     return DAYS[wd] + ' ' + ar(day) + ' ' + MONTHS[mon - 1] + ' ' + ar(yr) + ' · ' + ar(h12) + ':' + ar(mm < 10 ? '0' + mm : mm) + ' ' + suffix;
   }
-  function weekday(iso) { return DAYS[d(iso).getDay()]; }
+  function weekday(iso) { var x = d(iso); return x ? DAYS[x.getDay()] : ''; }
   function toast(msg) {
     var t = document.getElementById('toast');
     t.textContent = msg;
@@ -3992,6 +3992,8 @@ window.SEED_CURRICULUM = {
             ar((g.mcq || []).length) + ' اختيار · ' + ar((g.essay || []).length) + ' مقالي</span></div>' + mcq + essays;
         }).join('') : '<div class="card"><div class="empty">مفيش أسئلة في الاختيار ده.</div></div>');
     var more = '';
+    var loadedCount = 0;
+    (data || []).forEach(function (g) { loadedCount += (g.mcq || []).length + (g.essay || []).length; });
     if (data && !st.done) more = '<button class="btn ghost" data-action="qp-more" style="width:100%;margin-top:14px">' + (st.loading ? 'بنجيب…' : 'شوف المزيد') + '</button>';
     else if (data && data.length && st.done) more = '<p class="muted tiny center" style="margin:14px 0 0">خلصت أسئلة المادة دي.</p>';
     shell('questions',
@@ -4003,7 +4005,7 @@ window.SEED_CURRICULUM = {
       '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' + chips + '</div>' +
       '<form id="qp-search" style="margin-top:10px"><input class="input" name="q" placeholder="دوّر في نص السؤال" value="' + esc(st.search || '') + '"></form>' +
-      '<p class="muted tiny" style="margin:8px 0 0">' + ar(totalMcq) + ' سؤال اختيار · ' + ar(totalEssay) + ' سؤال مقالي في المادة — بتظهر ' + ar((data || []).length) + ' من ' + ar(st.total || 0) + ' درس</p></div>' +
+      '<p class="muted tiny" style="margin:8px 0 0">' + ar(totalMcq) + ' سؤال اختيار · ' + ar(totalEssay) + ' سؤال مقالي في المادة — محمّل ' + ar(loadedCount) + ' سؤال</p></div>' +
       (st.err ? '<div class="card"><div class="empty">' + esc(st.err) + '</div></div>' : '') +
       body + more);
   }
