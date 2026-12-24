@@ -4970,6 +4970,11 @@ window.SEED_CURRICULUM = {
 
   function isHardQuiz(q) { return !!q && /^تحدي صعب/.test(String(q.title || '')); }
 
+  function officialQuiz(lessonId) {
+    if (!lessonId) return null;
+    return DB.quizzes().filter(function (q) { return q.lesson_id === lessonId && !isHardQuiz(q); })[0] || null;
+  }
+
   function quizzesInSubject(subjectId) {
     var units = DB.unitsOf(subjectId);
     var ids = {};
@@ -5040,7 +5045,7 @@ window.SEED_CURRICULUM = {
       var lessons = DB.lessonsOf(un.id).filter(function (l) { return !l.hidden; });
       if (!lessons.length) return '';
       var rows = lessons.map(function (l) {
-        var q = quizForLesson(l.id);
+        var q = officialQuiz(l.id);
         var best = q ? DB.bestFor(q.id, u.id) : null;
         var t = myTasks.find(function (x) { return x.lesson && x.lesson.id === l.id; });
         var opensOn = (q && t && t.status !== 'done' && t.scheduled_on > DB.today()) ? t.scheduled_on : null;
