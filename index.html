@@ -1858,6 +1858,15 @@ window.SEED_CURRICULUM = {
       .sort(function (a, b) { return a.sort - b.sort; });
   }
 
+  function lessonInfo(lessonId) {
+    var l = db.lessons.find(function (x) { return x.id === lessonId; });
+    if (!l) return null;
+    var u = db.units.find(function (x) { return x.id === l.unit_id; });
+    var s = u ? db.subjects.find(function (x) { return x.id === u.subject_id; }) : null;
+    return { id: l.id, title: l.title, page: l.page, minutes: l.minutes,
+             unit: u ? u.name : '', subject: s ? s.name : '', subject_id: s ? s.id : null };
+  }
+
   function tasksOf(userId) {
     var out = db.student_tasks.filter(function (t) { return t.user_id === userId; });
     return out.map(function (st) {
@@ -2534,7 +2543,7 @@ window.SEED_CURRICULUM = {
     boot: boot, reset: reset, save: function () {},
     onData: function (fn) { onData = fn; },
     login: login, register: register, logout: logout, loadPublic: loadPublic, currentUser: currentUser,
-    tracks: tracks, track: track, subjects: function () { return db.subjects || []; }, subjectsOf: subjectsOf, specialtiesOf: specialtiesOf, languagesOf: languagesOf, unitsOf: unitsOf, lessonsOf: lessonsOf,
+    lessonInfo: lessonInfo, tracks: tracks, track: track, subjects: function () { return db.subjects || []; }, subjectsOf: subjectsOf, specialtiesOf: specialtiesOf, languagesOf: languagesOf, unitsOf: unitsOf, lessonsOf: lessonsOf,
     snapshot: snapshot, dayTasks: dayTasks, toggleTask: toggleTask, tasksOf: tasksOf,
     students: students, adminStats: adminStats, setStudentStatus: setStudentStatus,
     addSubject: addSubject, addUnit: addUnit, addLesson: addLesson, deleteLesson: deleteLesson,
@@ -3829,19 +3838,8 @@ window.SEED_CURRICULUM = {
     var u = current();
     if (!u) { location.hash = '#/login'; return; }
     if (!id) { location.hash = '#/subjects'; return; }
-    var les = null;
-    var subjId = null;
-    (db.units || []).forEach(function (un) {});
-    (DB.tracks() || []).forEach(function () {});
-    var found = null;
-    (db.subjects || []).forEach(function (sub) {
-      DB.unitsOf(sub.id).forEach(function (un) {
-        DB.lessonsOf(un.id).forEach(function (l) { if (l.id === id) { found = { lesson: l, subject: sub }; } });
-      });
-    });
-    if (!found) { shell('subjects', '<div class="card"><div class="empty">الدرس مش موجود.</div></div>'); return; }
-    les = found.lesson;
-    subjId = found.subject.id;
+    var les = DB.lessonInfo(id);
+    if (!les) { shell('subjects', '<div class="card"><div class="empty">الدرس مش موجود.</div></div>'); return; }
     var st = ui.lesson || {};
     if (st.id !== id) { st = { id: id, essays: null, at: 0 }; ui.lesson = st; }
     if (!st.at || Date.now() - st.at > 6000) {
@@ -3863,7 +3861,7 @@ window.SEED_CURRICULUM = {
     shell('subjects',
       '<button class="link" data-action="nav" data-route="subjects">‹ المواد</button>' +
       '<h1 style="margin-top:8px">' + esc(les.title) + '</h1>' +
-      '<p class="muted small" style="margin:0 0 12px">' + esc(found.subject.name) + (les.page ? ' · ' + esc(les.page) : '') +
+      '<p class="muted small" style="margin:0 0 12px">' + esc(les.subject || '') + (les.page ? ' · ' + esc(les.page) : '') +
       (t ? ' · ' + (done ? 'خلصت الدرس' : (t.scheduled_on ? 'مجدول ' + fmtShort(t.scheduled_on) : '')) : '') + '</p>' +
       quizCard +
       essayBlock(id, st.essays || []));
