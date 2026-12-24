@@ -4983,9 +4983,14 @@ window.SEED_CURRICULUM = {
     var body = '<h1>الاختبارات</h1>' +
       '<p class="muted small">اختار المادة، وبعدين الوحدة أو الدرس. الدرجة بتتحسب من بنك الأسئلة عندنا، مش من جهازك.</p>';
     if (needsSub()) { shell('quizzes', body + lockedCard()); return; }
-    var hardList = list.filter(isHardQuiz);
     var tr = DB.snapshot(u.id).track || {};
     var subs = DB.subjectsOf(tr.id);
+    var mine = {};
+    subs.forEach(function (s) { mine[s.name] = 1; if (s.short) mine[s.short] = 1; });
+    var hardList = list.filter(isHardQuiz).filter(function (q) {
+      var nm = String(q.title || '').replace(/^تحدي صعب:\s*/, '').trim();
+      return !!(mine[nm] || Object.keys(mine).some(function (k) { return nm.indexOf(k) === 0 || k.indexOf(nm) === 0; }));
+    });
     body += subs.length ? '<div class="list">' + subs.map(function (s) {
       var units = DB.unitsOf(s.id);
       var lessons = units.reduce(function (a, un) { return a.concat(DB.lessonsOf(un.id).filter(function (l) { return !l.hidden; })); }, []);
