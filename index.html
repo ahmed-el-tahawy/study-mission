@@ -4,8 +4,24 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0714" />
-<title>STUDY MISSION — مهمتك الدراسية</title>
-<meta name="description" content="منصة تنظيم المذاكرة ومتابعة الإنجاز لطلاب تانية بكالوريا." />
+<title>ستادي ميشن — تنظيم مذاكرة لطلاب تانية بكالوريا</title>
+<meta name="description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، نقاط ولوحة صدارة. أول يومين مجاناً." />
+<link rel="canonical" href="https://ahmed-el-tahawy.github.io/study-mission/" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0714'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23c9a86a' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23a78bfa'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="https://ahmed-el-tahawy.github.io/study-mission/og.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="STUDY MISSION" />
+<meta property="og:locale" content="ar_EG" />
+<meta property="og:title" content="ستادي ميشن — حوّل مذاكرتك إلى مهمة" />
+<meta property="og:description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، ونقاط ولوحة صدارة تخليك تكمل." />
+<meta property="og:url" content="https://ahmed-el-tahawy.github.io/study-mission/" />
+<meta property="og:image" content="https://ahmed-el-tahawy.github.io/study-mission/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="ستادي ميشن — حوّل مذاكرتك إلى مهمة" />
+<meta name="twitter:description" content="منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، ونقاط ولوحة صدارة تخليك تكمل." />
+<meta name="twitter:image" content="https://ahmed-el-tahawy.github.io/study-mission/og.png" />
 <script>
 /* failure path: a crash or a stalled load shows a message and a reload button,
    and the error is sent to the server where it can be read back. ES5 only. */
@@ -73,7 +89,7 @@
   --gold:#c9a86a;
   --gold-2:#f2d9a4;
   --text:#f4f0fb;
-  --muted:#a297bd;
+  --muted:#b8afd1;
   --green:#3ddc97;
   --red:#ff6b81;
   --radius:18px;
@@ -145,7 +161,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
 .sec a,.sec button{font-size:12px;color:var(--gold);background:none;border:0;padding:0;cursor:pointer}
 .muted{color:var(--muted)}
 .small{font-size:12px}
-.tiny{font-size:11px}
+.tiny{font-size:11.5px}
 .gold{color:var(--gold)}
 .purple{color:var(--purple-2)}
 .green{color:var(--green)}
@@ -187,7 +203,7 @@ h3{font-size:14px;margin:0 0 6px;font-weight:700}
 }
 .input:focus{border-color:rgba(124,77,255,.7);box-shadow:0 0 0 3px rgba(124,77,255,.14)}
 select.input{appearance:none;background-image:none}
-.hint{font-size:11px;color:var(--muted);margin-top:6px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.75}
 
 /* ---------- ring ---------- */
 .ring{position:relative;width:104px;height:104px;flex:0 0 auto}
@@ -380,6 +396,58 @@ select.input{appearance:none;background-image:none}
 .lb-row .grow{display:flex;flex-direction:column;min-width:0}
 .lb-row .grow b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-pts{font-size:13px;color:var(--gold-2)}
+
+/* ---------- landing ---------- */
+.lp{max-width:960px;margin:0 auto;padding:0 16px}
+.lp-nav{display:flex;align-items:center;gap:12px;padding:16px 0 6px}
+.lp-hero{text-align:center;padding:14px 0 6px}
+.lp-hero h1{font-size:27px;line-height:1.42;margin:12px 0 10px}
+.lp-hero p{font-size:13.5px;color:var(--muted);line-height:1.95;max-width:560px;margin:0 auto}
+.lp-badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--card);
+  padding:6px 12px;border-radius:999px;font-size:11.5px;color:var(--gold-2)}
+.lp-cta{display:grid;gap:9px;max-width:330px;margin:20px auto 0}
+.lp-sec{padding:26px 0 0}
+.lp-sec h2{font-size:17px;margin:0 0 4px;font-weight:800}
+.lp-sub{font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.85}
+.feat{display:grid;gap:10px}
+.feat .card{display:flex;gap:12px;align-items:flex-start;padding:14px}
+.feat .ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:16px;
+  background:var(--purple-dim);border:1px solid var(--line-2);flex:0 0 auto}
+.feat b{display:block;font-size:13.5px;margin-bottom:3px}
+.feat span{font-size:12px;color:var(--muted);line-height:1.8}
+.trk{display:grid;gap:10px}
+.trk .card{padding:14px}
+.trk b{font-size:13.5px}
+.trk span{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.8}
+.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.step i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-style:normal;
+  font-weight:800;background:linear-gradient(150deg,var(--gold-2),var(--gold));color:#221803;flex:0 0 auto}
+.step b{display:block;font-size:13px;margin-bottom:2px}
+.step span{font-size:12px;color:var(--muted);line-height:1.8}
+.faq details{border:1px solid var(--line-2);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:8px}
+.faq summary{cursor:pointer;font-weight:700;font-size:13px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';color:var(--gold);font-weight:800}
+.faq details[open] summary::after{content:'\2212'}
+.faq p{margin:9px 0 0;font-size:12.5px;color:var(--muted);line-height:1.95}
+.lp-foot{border-top:1px solid rgba(255,255,255,.07);margin-top:30px;padding:20px 0 40px;text-align:center}
+.lp-foot .links{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin-bottom:14px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+  background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.32);color:#a9f2cf;
+  padding:12px 16px;border-radius:13px;font-size:13.5px;font-weight:700}
+.wa.sm{padding:9px 13px;font-size:12.5px;border-radius:11px}
+.legal{max-width:560px;margin:0 auto;padding:0 16px}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--muted);margin:2px 0 12px;line-height:1.8}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:#7c4dff;flex:0 0 auto}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.pill.trial{background:rgba(201,168,106,.14);border-color:var(--line);color:var(--gold-2)}
+@media(min-width:720px){
+  .lp-hero h1{font-size:38px}
+  .lp-hero{padding:34px 0 10px}
+  .lp-cta{grid-template-columns:1fr 1fr;max-width:520px}
+  .feat{grid-template-columns:1fr 1fr}
+  .trk{grid-template-columns:1fr 1fr}
+}
 
 </style>
 </head>
@@ -1025,8 +1093,8 @@ window.SEED_CURRICULUM = {
       plans: [], plan_tasks: [], enrollments: [], student_tasks: [],
       subscriptions: [], payment_requests: [],
       quizzes: [], quiz_questions: [], quiz_attempts: [], notices: [], prefs: { muted: [] },
-      points_events: [], challenges: [],
-      settings: { price: 20, days: 30, vodafone_cash: [], instapay: '' },
+      points_events: [], challenges: [], sessions: [],
+      settings: { price: 20, days: 30, vodafone_cash: [], instapay: '', trial_mode: true },
       audit: []
     };
   }
@@ -1117,7 +1185,8 @@ window.SEED_CURRICULUM = {
     notifications: 'notifications?select=id,kind,title_ar,body_ar,link,read_at,created_at&order=created_at.desc&limit=60',
     notification_prefs: 'notification_prefs?select=user_id,muted',
     points_events: 'points_events?select=id,user_id,kind,ref_id,delta,created_at&order=created_at.desc&limit=500',
-    challenges: 'challenges?select=id,track_id,title_ar,body_ar,metric,target,points,prize_ar,starts_on,ends_on,published,created_by,created_at&order=created_at.desc'
+    challenges: 'challenges?select=id,track_id,title_ar,body_ar,metric,target,points,prize_ar,starts_on,ends_on,published,created_by,created_at&order=created_at.desc',
+    sessions: 'study_sessions?select=id,user_id,task_id,minutes,created_at&order=created_at.desc&limit=300'
   };
 
   function normalize(raw) {
@@ -1181,6 +1250,9 @@ window.SEED_CURRICULUM = {
         starts_on: day(r.starts_on), ends_on: day(r.ends_on), published: !!r.published,
         created_by: r.created_by, created_at: r.created_at };
     });
+    d.sessions = (raw.sessions || []).map(function (r) {
+      return { id: r.id, user_id: r.user_id, task_id: r.task_id, minutes: r.minutes || 0, created_at: r.created_at };
+    });
     d.notices = (raw.notifications || []).map(function (r) {
       return { id: r.id, kind: r.kind, title: r.title_ar, body: r.body_ar, link: r.link, read_at: r.read_at, created_at: r.created_at };
     });
@@ -1190,6 +1262,7 @@ window.SEED_CURRICULUM = {
     (raw.settings || []).forEach(function (r) {
       var v = r.value;
       if (r.key === 'price' || r.key === 'days') d.settings[r.key] = Number(v);
+      else if (r.key === 'trial_mode') d.settings.trial_mode = !(v === false || v === 'false');
       else d.settings[r.key] = v;
     });
     d.audit = (raw.audit_logs || []).map(function (r) {
@@ -1247,6 +1320,7 @@ window.SEED_CURRICULUM = {
       notification_prefs: [{ user_id: session && session.user ? session.user.id : null, muted: db.prefs.muted }],
       points_events: db.points_events.map(function (r) { return { id: r.id, user_id: r.user_id, kind: r.kind, ref_id: r.ref_id, delta: r.delta, created_at: r.created_at }; }),
       challenges: db.challenges.map(function (r) { return { id: r.id, track_id: r.track_id, title_ar: r.title, body_ar: r.body, metric: r.metric, target: r.target, points: r.points, prize_ar: r.prize, starts_on: r.starts_on, ends_on: r.ends_on, published: r.published, created_by: r.created_by, created_at: r.created_at }; }),
+      sessions: (db.sessions || []).map(function (r) { return { id: r.id, user_id: r.user_id, task_id: r.task_id, minutes: r.minutes, created_at: r.created_at }; }),
       settings: Object.keys(db.settings).map(function (k) { return { key: k, value: db.settings[k] }; })
     };
   }
@@ -1254,17 +1328,24 @@ window.SEED_CURRICULUM = {
   /* ---------------- auth ---------------- */
   function authError(e) {
     var m = (e && e.message) || '';
-    if (/invalid login credentials/i.test(m)) return 'الرقم أو كلمة السر غلط';
-    if (/user already registered/i.test(m)) return 'الرقم ده مسجل قبل كده. سجّل دخول.';
-    if (/password/i.test(m) && /(least|short|characters)/i.test(m)) return 'كلمة السر قصيرة. ٦ حروف على الأقل.';
+    if (/invalid login credentials/i.test(m)) return 'الرقم أو كلمة السر غلط. جرّب تاني، أو دوس «نسيت كلمة السر؟».';
+    if (/user already registered|already been registered/i.test(m)) return 'الرقم ده مسجل قبل كده. سجّل دخول من تاب «دخول».';
+    if (/password/i.test(m) && /(least|short|characters)/i.test(m)) return 'كلمة السر قصيرة. لازم ٦ حروف على الأقل.';
     if (/rate limit|too many/i.test(m)) return 'محاولات كتير. استنى دقيقة وجرّب تاني.';
-    return 'حصلت مشكلة في الاتصال. جرّب تاني.';
+    if (/invalid.*email|email.*invalid/i.test(m)) return 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.';
+    if (/fetch|network|failed to fetch/i.test(m)) return 'النت فصل. اتأكد من الاتصال وجرّب تاني.';
+    return 'حصلت مشكلة. جرّب تاني، ولو فضلت كلّمنا على واتساب الدعم.';
+  }
+
+  function validPhone(p) {
+    var n = normPhone(p);
+    return /^01[0125][0-9]{8}$/.test(n) ? n : null;
   }
 
   function login(phone, password) {
-    var p = normPhone(phone);
-    if (p.length < 10) return Promise.resolve({ error: 'اكتب رقم موبايل صحيح' });
-    if (!password || String(password).length < 6) return Promise.resolve({ error: 'اكتب كلمة السر (٦ حروف على الأقل)' });
+    var p = validPhone(phone);
+    if (!p) return Promise.resolve({ error: 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.' });
+    if (!password) return Promise.resolve({ error: 'اكتب كلمة السر.' });
     return fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -1279,18 +1360,26 @@ window.SEED_CURRICULUM = {
       return loadAll();
     }).then(function () {
       var u = currentUser();
-      if (!u) { clearSession(); return { error: 'الحساب مش مظبوط. كلّم الإدارة.' }; }
-      if (u.status !== 'active') { clearSession(); return { error: 'الحساب موقوف. كلّم الإدارة.' }; }
+      if (!u) { clearSession(); return { error: 'الحساب مش مظبوط. كلّم الدعم على واتساب.' }; }
+      if (u.status !== 'active') { clearSession(); return { error: 'الحساب موقوف. كلّم الدعم على واتساب.' }; }
+      if (u.role === 'student' && !profile(u.id)) {
+        clearSession();
+        return { error: 'حسابك ناقص بيانات. كلّم الدعم على واتساب وهنظبطه في دقايق.' };
+      }
       return { user: u };
     }).catch(function (e) { return { error: authError(e) }; });
   }
 
   function register(data) {
-    var p = normPhone(data.phone);
-    if (p.length < 10) return Promise.resolve({ error: 'اكتب رقم موبايل صحيح' });
-    if (!data.name || String(data.name).trim().length < 3) return Promise.resolve({ error: 'اكتب اسمك' });
-    if (!data.track_id) return Promise.resolve({ error: 'اختار المسار الدراسي' });
-    if (!data.password || String(data.password).length < 6) return Promise.resolve({ error: 'كلمة السر ٦ حروف على الأقل' });
+    var p = validPhone(data.phone);
+    if (!p) return Promise.resolve({ error: 'رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.' });
+    if (!data.name || String(data.name).trim().length < 3) return Promise.resolve({ error: 'اكتب اسمك (٣ حروف على الأقل).' });
+    if (!data.track_id) return Promise.resolve({ error: 'اختار المسار الدراسي.' });
+    if (!data.password || String(data.password).length < 6) return Promise.resolve({ error: 'كلمة السر لازم ٦ حروف على الأقل.' });
+    if (data.password2 !== undefined && String(data.password2) !== String(data.password)) {
+      return Promise.resolve({ error: 'كلمتا السر مش متطابقتين.' });
+    }
+    if (data.terms === false) return Promise.resolve({ error: 'لازم توافق على الشروط وسياسة الخصوصية.' });
 
     var userId = null;
     return fetch(SUPABASE_URL + '/auth/v1/signup', {
@@ -1341,6 +1430,97 @@ window.SEED_CURRICULUM = {
     });
   }
 
+  function localDay(iso) {
+    if (!iso) return null;
+    var x = new Date(iso);
+    if (isNaN(x.getTime())) return String(iso).slice(0, 10);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+
+  /* a focus session is a stored row, so "مذاكرة النهاردة" is a real number */
+  function logSession(minutes, taskId) {
+    if (!session || !session.user) return Promise.resolve({ error: 'مش مسجل دخول' });
+    var m = Math.max(1, Math.min(180, Math.round(minutes || 0)));
+    return request('/rest/v1/study_sessions', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: { user_id: session.user.id, task_id: taskId || null, minutes: m }
+    }).then(function () {
+      return reload(['sessions']).then(function () { return { minutes: m }; });
+    }).catch(function () { return { error: 'الجلسة ماتسجلتش. جرّب تاني.' }; });
+  }
+
+  function focusMinutesOn(userId, day) {
+    return (db.sessions || []).filter(function (s) {
+      return s.user_id === userId && localDay(s.created_at) === day;
+    }).reduce(function (a, s) { return a + (s.minutes || 0); }, 0);
+  }
+
+  /* change your own password: prove the current one first, then set the new one */
+  function changePassword(currentPw, newPw) {
+    if (!session || !session.access_token) return Promise.resolve({ error: 'مش مسجل دخول' });
+    if (!currentPw) return Promise.resolve({ error: 'اكتب كلمة السر الحالية.' });
+    if (!newPw || String(newPw).length < 6) return Promise.resolve({ error: 'كلمة السر الجديدة لازم ٦ حروف على الأقل.' });
+    var me = db.users.find(function (u) { return u.id === session.user.id; }) || {};
+    var email = phoneEmail(me.phone || '');
+    return fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: String(currentPw) })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('bad_current');
+      return r.json();
+    }).then(function (fresh) {
+      return fetch(SUPABASE_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + fresh.access_token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: String(newPw) })
+      });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('update_failed');
+      return { ok: true };
+    }).catch(function (e) {
+      if (e && e.message === 'bad_current') return { error: 'كلمة السر الحالية غلط.' };
+      return { error: 'كلمة السر ماتغيرتش. جرّب تاني.' };
+    });
+  }
+
+  /* name, track and specialty — the server decides what a student may change */
+  function updateProfile(data) {
+    return request('/rest/v1/rpc/update_my_profile', {
+      method: 'POST',
+      body: { p_name: data.name, p_track: data.track_id || null, p_specialty: data.specialty_id || null }
+    }).then(function () {
+      return loadAll();
+    }).then(function () { return { ok: true }; })
+      .catch(function (e) {
+        var m = (e && e.message) || '';
+        if (/bad_name/.test(m)) return { error: 'الاسم لازم ٣ حروف على الأقل.' };
+        if (/bad_track/.test(m)) return { error: 'اختار مسار صحيح.' };
+        if (/bad_specialty/.test(m)) return { error: 'مادة التخصص مش من المسار ده.' };
+        return { error: 'البيانات ماتحفظتش. جرّب تاني.' };
+      });
+  }
+
+  /* admin only: set a student's password after checking their number */
+  function adminResetPassword(userId, newPw) {
+    if (!newPw || String(newPw).length < 6) return Promise.resolve({ error: 'كلمة السر لازم ٦ حروف على الأقل.' });
+    return request('/rest/v1/rpc/admin_reset_password', {
+      method: 'POST',
+      body: { p_user: userId, p_password: String(newPw) }
+    }).then(function () { return { ok: true }; })
+      .catch(function (e) {
+        var m = (e && e.message) || '';
+        if (/not_allowed/.test(m)) return { error: 'مش مسموحلك تعمل ده.' };
+        if (/not_a_student/.test(m)) return { error: 'الحساب ده مش طالب.' };
+        return { error: 'كلمة السر ماتغيرتش. جرّب تاني.' };
+      });
+  }
+
   function logout() {
     var t = session && session.access_token;
     clearSession();
@@ -1367,9 +1547,10 @@ window.SEED_CURRICULUM = {
       // signed out: the sign-up form still needs the track list
       Promise.all([
         request('/rest/v1/' + TABLES.tracks).catch(function () { return []; }),
-        request('/rest/v1/' + TABLES.subjects).catch(function () { return []; })
+        request('/rest/v1/' + TABLES.subjects).catch(function () { return []; }),
+        request('/rest/v1/' + TABLES.settings).catch(function () { return []; })
       ]).then(function (res) {
-        db = normalize({ tracks: res[0] || [], subjects: res[1] || [] });
+        db = normalize({ tracks: res[0] || [], subjects: res[1] || [], settings: res[2] || [] });
         done();
       }).catch(done);
       return;
@@ -1773,9 +1954,15 @@ window.SEED_CURRICULUM = {
 
   function activeSubscription(userId) {
     var t = todayISO();
-    return db.subscriptions.find(function (s) {
-      return s.user_id === userId && s.status === 'active' && s.ends_on >= t;
-    }) || null;
+    var live = db.subscriptions.filter(function (s) {
+      return s.user_id === userId && (s.status === 'active' || s.status === 'trial') && s.ends_on >= t;
+    });
+    if (!live.length) return null;
+    live.sort(function (a, b) {
+      if ((a.status === 'active') !== (b.status === 'active')) return a.status === 'active' ? -1 : 1;
+      return a.ends_on < b.ends_on ? 1 : -1;
+    });
+    return live[0];
   }
 
   function subscriptionState(userId) {
@@ -1786,7 +1973,9 @@ window.SEED_CURRICULUM = {
     var last = db.payment_requests.filter(function (p) { return p.user_id === userId; })
       .sort(function (a, b) { return a.submitted_at < b.submitted_at ? 1 : -1; })[0];
     var daysLeft = sub ? Math.max(0, Math.round((new Date(sub.ends_on) - new Date(todayISO())) / 86400000)) : 0;
-    return { active: !!sub, sub: sub, pending: pending || null, last: last || null, daysLeft: daysLeft };
+    var hadTrial = db.subscriptions.some(function (s) { return s.user_id === userId && s.status === 'trial'; });
+    return { active: !!sub, sub: sub, trial: !!(sub && sub.status === 'trial'), trialEnded: !!(hadTrial && !sub),
+      pending: pending || null, last: last || null, daysLeft: daysLeft };
   }
 
   function submitPayment(userId, data) {
@@ -2053,6 +2242,8 @@ window.SEED_CURRICULUM = {
     markRead: markRead, markAllRead: markAllRead, setMute: setMute,
     levels: levels, levelOf: levelOf, pointsOf: pointsOf, pointsByKind: pointsByKind, badges: badges,
     setAlias: setAlias, leaderboard: leaderboard,
+    logSession: logSession, focusMinutesOn: focusMinutesOn, changePassword: changePassword,
+    updateProfile: updateProfile, adminResetPassword: adminResetPassword, validPhone: validPhone,
     challenges: challenges, challengeProgress: challengeProgress, challengeStandings: challengeStandings,
     createChallenge: createChallenge, setChallengePublished: setChallengePublished, deleteChallenge: deleteChallenge
   };
@@ -2109,8 +2300,259 @@ window.SEED_CURRICULUM = {
   function needsSub() { var u = current(); return !!u && u.role === 'student' && !DB.subscriptionState(u.id).active; }
 
   var TRIAL = 'نسخة تجريبية — المنصة لسه تحت التجربة، ومتحوّلوش فلوس على أي رقم غير لما نقولكم';
+  var WA_NUMBER = '201043133649';
+  var WA_HELP = 'أنا طالب في منصة ستادي ميشن ومحتاج مساعدة.';
+
+  function trialOn() { return DB.settings().trial_mode !== false; }
   function trialStrip() {
-    return '<div class="trial-strip" role="alert">' + TRIAL + '</div>';
+    return trialOn() ? '<div class="trial-strip" role="alert">' + TRIAL + '</div>' : '';
+  }
+  function waLink(msg) {
+    return 'https://wa.me/' + WA_NUMBER + (msg ? '?text=' + encodeURIComponent(msg) : '');
+  }
+  var WA_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">' +
+    '<path d="M20.5 11.6a8.4 8.4 0 0 1-12.4 7.4L3.5 20.5l1.6-4.5A8.4 8.4 0 1 1 20.5 11.6z"/></svg>';
+  function waBtn(label, msg, cls) {
+    return '<a class="wa ' + (cls || '') + '" href="' + waLink(msg) + '" target="_blank" rel="noopener">' +
+      WA_ICON + (label || 'محتاج مساعدة؟ كلّمنا واتساب') + '</a>';
+  }
+  function legalLink(route, label) {
+    return '<a class="link" href="#/' + route + '" target="_blank" rel="noopener">' + label + '</a>';
+  }
+  function priceLine() {
+    var c = DB.settings();
+    return 'أول يومين مجاناً · بعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم';
+  }
+  function faqBlock() {
+    var c = DB.settings();
+    var items = [
+      ['المنصة دي دروس ولا تنظيم مذاكرة؟', 'تنظيم مذاكرة ومهام ومتابعة تقدم، مش بديل عن المدرسة أو الدروس.'],
+      ['بكام الاشتراك؟', 'أول يومين مجاناً لأي حساب جديد، وبعدها ' + ar(c.price) + ' جنيه كل ' + ar(c.days) + ' يوم.'],
+      ['أدفع إزاي؟', 'فودافون كاش أو إنستاباي، وبتبعت صورة إثبات التحويل من داخل حسابك وبنفعّل اشتراكك يدوياً.'],
+      ['فيه خصم تلقائي؟', 'لا، التجديد يدوي كل ' + ar(c.days) + ' يوم.'],
+      ['لو عايز أسترد فلوسي؟', 'استرداد كامل خلال ٤٨ ساعة من التفعيل من غير أسئلة، عن طريق واتساب الدعم.'],
+      ['نسيت كلمة السر أعمل إيه؟', 'دوس «نسيت كلمة السر؟» في صفحة الدخول واطلب إعادة التعيين واتساب.']
+    ];
+    return '<div class="faq">' + items.map(function (q) {
+      return '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------- landing ---------------- */
+  function viewLanding() {
+    var cfg = DB.settings();
+    var tracks = DB.tracks();
+    var feats = [
+      ['▤', 'جدول مذاكرة يومي لمواد مسارك', 'خطة يومية على منهج مسارك: تعرف كل يوم تذاكر إيه وامتى، بمواعيد ومواد مسارك.'],
+      ['⏱', 'جلسات تركيز ومهام يومية', 'مؤقت تركيز ٢٥ دقيقة جوه المنصة، ومهام النهاردة قدامك على طول.'],
+      ['🏆', 'نقاط ومستويات وشارات', 'كل مهمة وكل اختبار بيديك نقاط، والنقاط بتفتح مستويات وشارات إنجاز.'],
+      ['★', 'لوحة صدارة ومنافسة', 'ترتيب مسارك بين الطلاب باسم مستعار تختاره، وتحديات بمكافآت.'],
+      ['◔', 'إحصائيات تقدمك ومذاكرتك', 'إنجازك اليومي والأسبوعي والشهري، ولكل مادة لوحدها.'],
+      ['🔔', 'إشعارات تذكير بالمذاكرة', 'إشعار جوه المنصة بمهام النهاردة، وقبل ما اشتراكك يخلص.']
+    ];
+    var steps = [
+      ['اعمل حساب واختار مسارك', 'رقم موبايل وكلمة سر، وتختار مسارك ومادة تخصصك. أول يومين مجاناً.'],
+      ['استلم مهامك اليومية', 'الخطة بتتظبط على مسارك، وكل يوم تلاقي مهامك مستنياك بمواعيدها.'],
+      ['ذاكر واجمع نقاط وتابع تقدمك', 'علّم المهمة لما تخلص، وشوف نقاطك ومستواك وترتيبك في مسارك.']
+    ];
+    var trackCards = tracks.map(function (t) {
+      var sp = DB.specialtiesOf(t.id).map(function (x) { return x.name; }).join(' · ');
+      return '<div class="card"><b>' + esc(t.name) + '</b>' +
+        '<span>' + esc(sp || 'مواد المسار') + '</span></div>';
+    }).join('');
+
+    app.innerHTML = trialStrip() +
+      '<div class="lp">' +
+      '<div class="lp-nav">' +
+        '<div class="brand"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></div>' +
+        '<div class="spacer"></div>' +
+        '<button class="btn sm ghost" data-action="auth-go" data-mode="login">دخول</button>' +
+      '</div>' +
+      '<header class="lp-hero">' +
+        '<span class="lp-badge">🎓 لتانية بكالوريا · ' + priceLine() + '</span>' +
+        '<h1>حوّل مذاكرتك إلى مهمة،<br>وحوّل إنجازك إلى نتيجة</h1>' +
+        '<p>منصة تنظيم المذاكرة لطلاب تانية بكالوريا: مهام يومية، جلسات تركيز، ونقاط ولوحة صدارة تخليك تكمل.</p>' +
+        '<div class="lp-cta">' +
+          '<button class="btn" data-action="auth-go" data-mode="register">ابدأ يومين مجاناً</button>' +
+          '<button class="btn ghost" data-action="auth-go" data-mode="login">عندي حساب</button>' +
+        '</div>' +
+      '</header>' +
+
+      '<section class="lp-sec"><h2>إيه اللي بتاخده</h2>' +
+        '<p class="lp-sub">كل حاجة مكتوبة هنا موجودة جوه المنصة فعلاً.</p>' +
+        '<div class="feat">' + feats.map(function (f) {
+          return '<div class="card"><div class="ico">' + f[0] + '</div><div><b>' + f[1] + '</b><span>' + f[2] + '</span></div></div>';
+        }).join('') + '</div></section>' +
+
+      '<section class="lp-sec"><h2>المسارات الأربعة</h2>' +
+        '<p class="lp-sub">كل مسار ليه مواده المتخصصة، ومعاهم اللغة العربية والتاريخ المصري واللغة الإنجليزية.</p>' +
+        '<div class="trk">' + trackCards + '</div></section>' +
+
+      '<section class="lp-sec"><h2>إزاي المنصة بتشتغل في ٣ خطوات</h2>' +
+        '<div style="margin-top:12px">' + steps.map(function (x, i) {
+          return '<div class="step"><i>' + ar(i + 1) + '</i><div><b>' + x[0] + '</b><span>' + x[1] + '</span></div></div>';
+        }).join('') + '</div></section>' +
+
+      '<section class="lp-sec"><h2>السعر</h2>' +
+        '<p class="lp-sub">سعر واحد لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>' +
+        '<div class="card gold">' +
+          '<div class="row between"><div><div class="big-num gold">' + ar(cfg.price) + ' جنيه</div>' +
+          '<div class="muted small">كل ' + ar(cfg.days) + ' يوم</div></div>' +
+          '<span class="pill purple">أول يومين مجاناً</span></div>' +
+          '<div class="hr"></div>' +
+          '<ul class="muted small" style="margin:0;padding-inline-start:18px;line-height:2">' +
+          '<li>دفع فودافون كاش أو إنستاباي</li>' +
+          '<li>تفعيل يدوي بعد مراجعة التحويل</li>' +
+          '<li>من غير خصم تلقائي — التجديد بإيدك كل ' + ar(cfg.days) + ' يوم</li>' +
+          '</ul>' +
+          '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">' +
+          '<button class="btn" style="flex:1 1 170px" data-action="auth-go" data-mode="register">ابدأ يومين مجاناً</button>' +
+          '<button class="btn ghost sm" style="flex:0 0 auto" data-action="nav" data-route="pricing">كل التفاصيل</button></div>' +
+        '</div></section>' +
+
+      '<section class="lp-sec"><h2>أسئلة شائعة</h2><div style="margin-top:12px">' + faqBlock() + '</div></section>' +
+
+      '<footer class="lp-foot">' +
+        '<div class="links">' +
+          '<button class="link" data-action="nav" data-route="pricing">الأسعار</button>' +
+          '<button class="link" data-action="nav" data-route="terms">الشروط</button>' +
+          '<button class="link" data-action="nav" data-route="privacy">الخصوصية</button>' +
+          '<button class="link" data-action="nav" data-route="refund">الاسترداد</button>' +
+        '</div>' +
+        waBtn('واتساب الدعم', WA_HELP, 'sm') +
+        '<p class="hint" style="margin-top:14px">منصة ستادي ميشن — تنظيم مذاكرة لطلاب تانية بكالوريا</p>' +
+      '</footer>' +
+      '</div>';
+  }
+
+  /* ---------------- forgot password ---------------- */
+  function viewForgot() {
+    var phone = ui.forgotPhone || '';
+    var msg = 'أنا طالب في منصة ستادي ميشن، رقمي ' + phone + '، ونسيت كلمة السر وعايز أعيد تعيينها';
+    app.innerHTML = trialStrip() +
+      '<div class="wrap" style="max-width:440px;padding-top:22px">' +
+      '<div class="row" style="margin-bottom:18px">' +
+        '<div class="brand"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></div>' +
+        '<div class="spacer"></div>' +
+        '<button class="link" data-action="nav" data-route="login">‹ رجوع للدخول</button>' +
+      '</div>' +
+      '<h1>نسيت كلمة السر؟</h1>' +
+      '<p class="muted small" style="margin:0 0 14px">اكتب رقم الموبايل المسجل بيه حسابك، ونجهزلك رسالة واتساب جاهزة للدعم.</p>' +
+      '<div class="card">' +
+        '<form id="forgot-form">' +
+        '<label class="field"><span>رقم الموبايل</span>' +
+        '<input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:end" value="' + esc(phone) + '" required></label>' +
+        '<button class="btn ghost" type="submit">تجهيز الرسالة</button>' +
+        '</form>' +
+        (phone
+          ? '<div class="hr"></div>' +
+            '<a class="wa" href="' + waLink(msg) + '" target="_blank" rel="noopener">' + WA_ICON + 'اطلب إعادة تعيين كلمة السر واتساب</a>' +
+            '<p class="hint">هتفتح واتساب برسالة فيها رقمك — ابعت الرسالة، وهنراجع رقمك ونعملك كلمة سر جديدة تقدر تغيّرها بعد الدخول من الإعدادات.</p>'
+          : '') +
+      '</div>' +
+      '<div class="card center" style="margin-top:12px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
+      '</div>';
+  }
+
+  /* ---------------- student settings ---------------- */
+  function viewSettings() {
+    var u = current();
+    if (!u) { location.hash = '#/login'; return; }
+    var snap = DB.snapshot(u.id) || {};
+    var pr = snap.profile || {};
+    var tracks = DB.tracks();
+    var specs = DB.specialtiesOf(pr.track_id);
+    var trackOpts = tracks.map(function (t) {
+      return '<option value="' + t.id + '"' + (t.id === pr.track_id ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+    }).join('');
+    var specOpts = specs.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === pr.specialty_id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+    }).join('');
+
+    shell('',
+      '<button class="link" data-action="nav" data-route="home">‹ الرئيسية</button>' +
+      '<h1 style="margin-top:8px">الإعدادات</h1>' +
+      '<p class="muted small" style="margin:0 0 12px">بياناتك وكلمة السر بتاعتك.</p>' +
+
+      '<div class="card"><b style="font-size:14px">بياناتك</b>' +
+      '<form id="profile-form" style="margin-top:12px">' +
+      '<label class="field"><span>الاسم</span><input class="input" name="name" value="' + esc(u.name) + '" required></label>' +
+      '<label class="field"><span>رقم الموبايل</span><input class="input" value="' + esc(u.phone) + '" dir="ltr" style="text-align:end" disabled></label>' +
+      '<p class="hint" style="margin:-4px 0 12px">الرقم مش بيتغير من هنا. لو اتغير، كلّم الدعم على واتساب.</p>' +
+      '<label class="field"><span>المسار الدراسي</span><select class="input" name="track_id" id="set-track">' + trackOpts + '</select></label>' +
+      '<label class="field" id="set-spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="set-spec">' + specOpts + '</select></label>' +
+      '<p class="hint">لو غيّرت المسار أو مادة التخصص، مهامك هتتظبط على الجديد.</p>' +
+      '<button class="btn" type="submit">حفظ البيانات</button>' +
+      '</form></div>' +
+
+      '<div class="card"><b style="font-size:14px">كلمة السر</b>' +
+      '<form id="password-form" style="margin-top:12px">' +
+      '<label class="field"><span>كلمة السر الحالية</span><input class="input" name="current" type="password" autocomplete="current-password" required></label>' +
+      '<label class="field"><span>كلمة السر الجديدة</span><input class="input" name="next" type="password" placeholder="٦ حروف على الأقل" autocomplete="new-password" required></label>' +
+      '<label class="field"><span>تأكيد كلمة السر الجديدة</span><input class="input" name="next2" type="password" autocomplete="new-password" required></label>' +
+      '<button class="btn" type="submit">غيّر كلمة السر</button>' +
+      '</form></div>' +
+
+      '<div class="card center">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>');
+  }
+
+  /* ---------------- focus sessions ---------------- */
+  var FOCUS_MS = 25 * 60 * 1000;
+  var focusTick = null;
+  function focusStartAt() { return Number(localStorage.getItem('sm_focus_start') || 0); }
+  function focusRunning() { return focusStartAt() > 0; }
+  function focusLeft() { var t = focusStartAt(); return t ? FOCUS_MS - (Date.now() - t) : 0; }
+  function focusText() {
+    if (!focusRunning()) return '٢٥:٠٠';
+    var left = Math.max(0, focusLeft());
+    var m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+    return ar(m) + ':' + ar(('0' + sec).slice(-2));
+  }
+  function focusPaint() {
+    var el = document.getElementById('focus-pill');
+    if (el) el.textContent = focusText();
+    if (focusRunning() && focusLeft() <= 0) {
+      clearInterval(focusTick); focusTick = null;
+      finishFocus(25);
+    }
+  }
+  function focusLoop() { clearInterval(focusTick); focusTick = setInterval(focusPaint, 1000); focusPaint(); }
+  function finishFocus(minutes) {
+    localStorage.removeItem('sm_focus_start');
+    var u = current();
+    if (!u) { route(); return; }
+    DB.logSession(minutes).then(function (r) {
+      toast(r && r.error ? r.error : 'جلسة تركيز اتسجلت: ' + ar(minutes) + ' دقيقة');
+      route();
+    });
+  }
+  function focusStop() {
+    var st = focusStartAt();
+    if (!st) return;
+    var mins = Math.round((Date.now() - st) / 60000);
+    if (mins < 1) {
+      localStorage.removeItem('sm_focus_start');
+      clearInterval(focusTick); focusTick = null;
+      toast('لسه ماكملتش دقيقة — الجلسة ماتسجلتش');
+      route();
+      return;
+    }
+    finishFocus(Math.min(25, mins));
+  }
+  function focusCard(u) {
+    var today = DB.focusMinutesOn(u.id, DB.today());
+    var running = focusRunning();
+    return '<div class="card">' +
+      '<div class="row between"><b style="font-size:14px">⏱ جلسة تركيز</b>' +
+      '<span class="pill purple" id="focus-pill">' + focusText() + '</span></div>' +
+      '<p class="muted small" style="margin:6px 0 10px">اقفل الموبايل وذاكر ٢٥ دقيقة. الجلسة بتتسجل في تقدمك لما تخلص.</p>' +
+      '<div class="row between" style="gap:8px">' +
+      (running
+        ? '<button class="btn sm danger" data-action="focus-stop">إيقاف وتسجيل</button>'
+        : '<button class="btn sm" data-action="focus-start">ابدأ جلسة ٢٥ دقيقة</button>') +
+      '<span class="muted tiny">النهاردة: ' + ar(today) + ' دقيقة تركيز</span>' +
+      '</div></div>';
   }
 
   /* ---------------- shell ---------------- */
@@ -2123,7 +2565,8 @@ window.SEED_CURRICULUM = {
       '<button class="chip" data-action="nav" data-route="notifications" style="cursor:pointer">🔔 ' +
       (DB.unreadCount() ? ar(DB.unreadCount()) : '') + '</button>' +
       '<span class="chip">' + (u.role === 'admin' ? 'إدارة' : 'طالب') + '</span>' +
-      '<div class="avatar">' + esc(initials(u.name)) + '</div>' +
+      '<button class="avatar" data-action="nav" data-route="settings" title="الإعدادات" aria-label="الإعدادات" style="cursor:pointer">' +
+      esc(initials(u.name)) + '</button>' +
       '</div></div></header>';
   }
 
@@ -2158,6 +2601,7 @@ window.SEED_CURRICULUM = {
           '<span class="ico">' + t.ico + '</span>' + t.label + '</button>';
       }).join('') +
       '<div class="hr"></div>' +
+      '<button data-action="nav" data-route="settings"><span class="ico">⚙</span> الإعدادات</button>' +
       '<button data-action="logout"><span class="ico">⏻</span> خروج</button>' +
       '</div></div></aside>';
   }
@@ -2170,45 +2614,59 @@ window.SEED_CURRICULUM = {
 
   /* ---------------- auth ---------------- */
   function viewAuth() {
-    var mode = ui.authMode;
+    var reg = ui.authMode === 'register';
     var tracks = DB.tracks();
     app.innerHTML =
       trialStrip() +
-      '<div class="wrap" style="padding-top:34px;max-width:440px">' +
-      '<div class="center" style="margin-bottom:22px">' +
-      '<div style="font-size:12px;letter-spacing:.28em;color:var(--gold)">STUDY MISSION</div>' +
-      '<h1 style="margin-top:8px">حوّل مذاكرتك إلى مهمة،<br>وحوّل إنجازك إلى نتيجة.</h1>' +
-      '<p class="muted small" style="margin:0">منصة تنظيم المذاكرة لطلاب تانية بكالوريا.</p>' +
+      '<div class="wrap" style="padding-top:22px;max-width:440px">' +
+      '<div class="row" style="margin-bottom:18px">' +
+        '<div class="brand"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></div>' +
+        '<div class="spacer"></div>' +
+        '<button class="link" data-action="nav" data-route="landing">‹ الرئيسية</button>' +
       '</div>' +
+      '<h1>' + (reg ? 'اعمل حسابك في دقيقة' : 'ادخل على حسابك') + '</h1>' +
+      '<p class="muted small" style="margin:0 0 14px">' +
+      (reg ? 'أول يومين مجاناً لأي حساب جديد — من غير كارت ولا دفع.' : 'برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.') +
+      '</p>' +
       '<div class="card">' +
       '<div class="tabs">' +
-      '<button class="' + (mode === 'login' ? 'on' : '') + '" data-action="auth-mode" data-mode="login">دخول</button>' +
-      '<button class="' + (mode === 'register' ? 'on' : '') + '" data-action="auth-mode" data-mode="register">حساب جديد</button>' +
+      '<button class="' + (!reg ? 'on' : '') + '" data-action="auth-mode" data-mode="login">دخول</button>' +
+      '<button class="' + (reg ? 'on' : '') + '" data-action="auth-mode" data-mode="register">حساب جديد</button>' +
       '</div>' +
-      '<form id="auth-form">' +
+      '<form id="auth-form" novalidate>' +
       '<label class="field"><span>رقم الموبايل</span>' +
-      '<input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required></label>' +
-      (mode === 'register'
-        ? '<label class="field"><span>الاسم</span><input class="input" name="name" placeholder="اسمك" required></label>' +
+      '<input class="input" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:end" required></label>' +
+      (reg
+        ? '<label class="field"><span>الاسم</span><input class="input" name="name" placeholder="اسمك زي ما تحب يظهر" required></label>' +
           '<label class="field"><span>المسار الدراسي</span><select class="input" name="track_id" id="track-pick">' +
           tracks.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
           '</select></label>' +
           '<label class="field" id="spec-field"><span>مادة التخصص</span><select class="input" name="specialty_id" id="spec-pick"></select></label>'
         : '') +
       '<label class="field"><span>كلمة السر</span>' +
-      '<input class="input" name="password" type="password" placeholder="٦ حروف على الأقل" autocomplete="' + (mode === 'login' ? 'current-password' : 'new-password') + '" required></label>' +
-      '<button class="btn" type="submit">' + (mode === 'login' ? 'دخول' : 'إنشاء الحساب') + '</button>' +
+      '<input class="input" name="password" type="password" ' + (reg ? 'placeholder="٦ حروف على الأقل" ' : '') +
+      'autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>' +
+      (reg
+        ? '<label class="field"><span>تأكيد كلمة السر</span>' +
+          '<input class="input" name="password2" type="password" placeholder="اكتبها تاني" autocomplete="new-password" required></label>' +
+          '<label class="check"><input type="checkbox" name="terms" id="terms-check">' +
+          '<span>أوافق على ' + legalLink('terms', 'الشروط') + ' و' + legalLink('privacy', 'سياسة الخصوصية') + '</span></label>'
+        : '') +
+      '<div id="auth-err" class="hint red" style="display:none;margin:0 0 10px"></div>' +
+      '<button class="btn" id="auth-submit" type="submit"' + (reg ? ' disabled' : '') + '>' +
+      (reg ? 'إنشاء الحساب' : 'دخول') + '</button>' +
       '</form>' +
-      '<p class="hint center" style="margin-top:12px">الدخول برقم الموبايل وكلمة السر اللي اخترتها وقت التسجيل.</p>' +
+      (!reg ? '<p class="center" style="margin:12px 0 0">' +
+        '<button class="link" data-action="nav" data-route="forgot">نسيت كلمة السر؟</button></p>' : '') +
       '</div>' +
-      '<p class="hint center" style="margin-top:14px">بياناتك محفوظة على السيرفر، وتقدر تفتح حسابك من أي جهاز.</p>' +
-      '<p class="hint center" style="margin-top:6px">' +
+      '<div class="card center" style="margin-top:12px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
+      '<p class="hint center" style="margin-top:12px">' +
       '<button class="link" data-action="nav" data-route="pricing">الأسعار</button> · ' +
       '<button class="link" data-action="nav" data-route="terms">الشروط</button> · ' +
       '<button class="link" data-action="nav" data-route="privacy">الخصوصية</button> · ' +
       '<button class="link" data-action="nav" data-route="refund">الاسترداد</button></p>' +
       '</div>';
-    if (mode === 'register') {
+    if (reg) {
       var tp = document.getElementById('track-pick');
       if (tp) fillSpecialties(tp.value);
     }
@@ -2252,10 +2710,13 @@ window.SEED_CURRICULUM = {
           '<span class="muted tiny">فاضل ' + ar(s.startIn) + ' يوم</span></div>'
         : '') +
       (u.role === 'student' && st.active
-        ? '<div class="hr"></div><div class="row between"><span class="muted tiny">اشتراكك لحد ' + fmtShort(st.sub.ends_on) + '</span>' +
-          '<button class="link" data-action="nav" data-route="subscribe">تجديد</button></div>'
+        ? '<div class="hr"></div><div class="row between">' +
+          '<span class="muted tiny">' + (st.trial ? 'تجربتك المجانية لحد ' : 'اشتراكك لحد ') + fmtShort(st.sub.ends_on) + '</span>' +
+          '<button class="link" data-action="nav" data-route="subscribe">' + (st.trial ? 'اشترك' : 'تجديد') + '</button></div>'
         : '') +
       '</div>';
+
+    var focus = focusCard(u);
 
     var dayBlock = '';
     if (dayList.length) {
@@ -2278,7 +2739,7 @@ window.SEED_CURRICULUM = {
     var subs = '<div class="sec"><h2>تقدمك في المواد</h2><button data-action="nav" data-route="subjects">المواد</button></div>' +
       '<div class="card tight">' + s.subjects.map(subjectRow).join('') + '</div>';
 
-    shell('home', head + hero + dayBlock + stats + subs);
+    shell('home', head + hero + focus + dayBlock + stats + subs);
   }
 
   function taskRow(t) {
@@ -2309,8 +2770,9 @@ window.SEED_CURRICULUM = {
     var u = current();
     var st = DB.subscriptionState(u.id);
     var s = DB.snapshot(u.id);
-    var msg = st.pending ? 'طلبك تحت المراجعة. أول ما يتقبل، حسابك بيتفتح ٣٠ يوم.'
+    var msg = st.pending ? 'طلبك تحت المراجعة. أول ما يتقبل، حسابك بيتفتح ' + ar(DB.settings().days) + ' يوم.'
       : st.last && st.last.status === 'rejected' ? 'طلبك اترفض: ' + (st.last.reject_reason || '')
+      : st.trialEnded ? 'خلصت تجربتك المجانية (يومين). فعّل الاشتراك عشان تكمل.'
       : 'حسابك جاهز، محتاج تفعيل الاشتراك عشان تبدأ.';
     shell('home',
       '<h1>أهلاً، ' + esc(u.name.split(' ')[0]) + '</h1>' +
@@ -2588,7 +3050,12 @@ window.SEED_CURRICULUM = {
     var cfg = DB.settings();
 
     var statusCard = '';
-    if (st.active) {
+    if (st.active && st.trial) {
+      statusCard = '<div class="card gold"><div class="row between"><b>تجربتك المجانية شغالة</b>' +
+        '<span class="pill trial">لحد ' + fmtShort(st.sub.ends_on) + '</span></div>' +
+        '<p class="muted small" style="margin:6px 0 0">يومين مجاناً من غير دفع. بعدهم الاشتراك ' +
+        ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم — تقدر تفعّله في أي وقت من تحت.</p></div>';
+    } else if (st.active) {
       statusCard = '<div class="card gold"><div class="row between"><b>اشتراكك شغال</b>' +
         '<span class="pill green">فاضل ' + ar(st.daysLeft) + ' يوم</span></div>' +
         '<p class="muted small" style="margin:6px 0 0">بينتهي ' + fmtDate(st.sub.ends_on) + '. مش بيتجدد لوحده — هتختار تجدد بنفسك.</p></div>';
@@ -2645,12 +3112,15 @@ window.SEED_CURRICULUM = {
       '<p class="hint center">مش بيتفعّل أوتوماتيك — الإدارة بتراجع وتحوّل الحساب لـ ٣٠ يوم.</p>' +
       '</form></div>';
 
-    var warn = '<div class="pay-warn">' +
+    var warn = trialOn() ? '<div class="pay-warn">' +
       '<div class="head">⚠ متحوّلش فلوس دلوقتي</div>' +
       '<p>دي نسخة تجريبية شغالة للعرض. الاشتراك مش بيتباع بفلوس لسه، والأرقام اللي تحت معروضة بس عشان تشوف شكل الخطوة — متعملش أي تحويل.</p>' +
-      '</div>';
+      '</div>' : '';
 
     var body = statusCard + pay + warn + (st.active ? '' : instr + form) +
+      '<div class="card"><b style="font-size:13px">أسئلة عن الاشتراك</b>' +
+      '<div style="margin-top:10px">' + faqBlock() + '</div></div>' +
+      '<div class="card center">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
       '<p class="hint center" style="margin-top:14px">' +
       '<button class="link" data-action="nav" data-route="refund">سياسة الاسترداد</button> · ' +
       '<button class="link" data-action="nav" data-route="terms">الشروط</button> · ' +
@@ -2666,35 +3136,52 @@ window.SEED_CURRICULUM = {
     var titles = { pricing: 'الأسعار', terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' };
     var content = {
       pricing:
-        '<div class="card"><b>السعر</b><p class="muted small">' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
-        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش أو إنستاباي، وبعدين تبعت رقم العملية وصورة التحويل. الإدارة بتراجع وتفعّل خلال مراجعة الطلب.</p></div>' +
+        '<div class="card"><b>السعر</b><p class="muted small">أول يومين مجاناً لأي حساب جديد، وبعدها ' +
+          ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. مفيش تجديد تلقائي ومفيش خصم من المحفظة من غير موافقتك.</p></div>' +
+        '<div class="card"><b>إزاي بتدفع</b><p class="muted small">تحويل يدوي على فودافون كاش أو إنستاباي من داخل حسابك، وبعدين تبعت رقم العملية وصورة التحويل. الإدارة بتراجع وتفعّل الاشتراك يدوياً.</p>' +
+          '<p class="hint">أرقام التحصيل بتظهر جوه حسابك بس، في صفحة الاشتراك، بعد ما تسجل.</p></div>' +
+        (trialOn()
+          ? '<div class="card"><b>مرحلة التجربة</b><p class="muted small">الدفع غير مفعّل حالياً لأننا في مرحلة تجريبية، والأسعار دي هي اللي هتتطبق عند الإطلاق.</p></div>'
+          : '') +
         '<div class="card"><b>الدفعة الأولى</b><p class="muted small">١٠٠ طالب كحد أقصى في المرحلة الأولى.</p></div>' +
-        '<p class="hint">السعر ثابت لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>',
+        '<h2 style="font-size:15px;margin:20px 0 10px">أسئلة شائعة</h2>' + faqBlock() +
+        '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>' +
+        '<p class="hint center">سعر واحد لكل الطلبة، ومفيش مزايا زيادة مقابل فلوس أكتر.</p>',
       terms:
-        '<div class="card"><b>الخدمة</b><p class="muted small">STUDY MISSION منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا. المنصة بتنظم مذاكرتك؛ مش بتضمن درجة أو نتيجة دراسية.</p></div>' +
+        '<div class="card"><b>الخدمة</b><p class="muted small">ستادي ميشن منصة لتنظيم المذاكرة ومتابعة الإنجاز لطلاب الصف الثاني بكالوريا: خطة يومية، مهام، اختبارات تدريبية قصيرة، ومتابعة تقدم. المنصة مش بديل عن المدرسة أو الدروس، ومش بتضمن درجة أو نتيجة دراسية.</p></div>' +
         '<div class="card"><b>الحساب</b><p class="muted small">الحساب شخصي ليك لوحدك. ممنوع تشاركه أو تبيعه أو تفتح حسابين. الإدارة ليها حق إيقاف أي حساب بيستخدم المنصة بشكل يضر غيره.</p></div>' +
-        '<div class="card"><b>الاشتراك</b><p class="muted small">الاشتراك ' + ar(cfg.days) + ' يوم من تاريخ التفعيل، وبينتهي لوحده ومش بيتجدد تلقائي. هتقدر تجدد بنفسك قبل الانتهاء.</p></div>' +
-        '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس متطابقة مع المناهج، وأي تعديل في المحتوى بيتم من الإدارة. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
-        '<div class="card"><b>تعديل الشروط</b><p class="muted small">أي تغيير في الشروط بيظهر هنا، وبيتم إبلاغك داخل المنصة قبل ما يسري عليك.</p></div>',
+        '<div class="card"><b>الاشتراك</b><p class="muted small">أول يومين مجاناً لكل حساب جديد، وبعدها ' + ar(cfg.price) + ' جنيه لكل ' + ar(cfg.days) + ' يوم من تاريخ التفعيل. الاشتراك بينتهي لوحده ومش بيتجدد تلقائي، وهتقدر تجدد بنفسك.</p></div>' +
+        '<div class="card"><b>الدفع</b><p class="muted small">الدفع تحويل يدوي على فودافون كاش أو إنستاباي، وبترفع رقم العملية وصورة التحويل من حسابك. مفيش كروت بنكية ومفيش بيانات محفظة بتتخزن عندنا.</p></div>' +
+        '<div class="card"><b>المحتوى</b><p class="muted small">أسماء المواد والدروس ومواعيدها في الخطة، وأسئلة الاختبارات التدريبية. المحتوى ملك صاحب المنصة، وممنوع نسخه أو إعادة نشره.</p></div>' +
+        '<div class="card"><b>تعديل الشروط</b><p class="muted small">أي تغيير في الشروط بيظهر هنا، وبيتم إبلاغك داخل المنصة قبل ما يسري عليك.</p></div>' +
+        '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>',
       privacy:
-        '<div class="card"><b>البيانات اللي بنجمعها</b><p class="muted small">رقم الموبايل، الاسم، المسار الدراسي، تقدمك في المهام، وصورة إيصال الدفع ورقم العملية.</p></div>' +
+        '<div class="card"><b>البيانات اللي بنجمعها</b><p class="muted small">رقم الموبايل، الاسم، المسار الدراسي ومادة التخصص، تقدمك في المهام وجلسات التركيز، وصورة إيصال الدفع ورقم العملية.</p></div>' +
         '<div class="card"><b>اللي مش بنجمعه</b><p class="muted small">مفيش بيانات كروت بنكية ولا أرقام سرية. الدفع تحويل يدوي، والصورة بتستخدم للمراجعة بس.</p></div>' +
-        '<div class="card"><b>مين بيشوف بياناتك</b><p class="muted small">انت، والإدارة المسؤولة عن مراجعة الاشتراكات. إيصالات الدفع مش بتظهر لأي طالب تاني.</p></div>' +
-        '<div class="card"><b>حذف الحساب</b><p class="muted small">لو عايز تحذف حسابك وبياناتك، كلّم الإدارة وبيتم الحذف نهائيًا.</p></div>',
+        '<div class="card"><b>مين بيشوف بياناتك</b><p class="muted small">انت، والإدارة المسؤولة عن مراجعة الاشتراكات. إيصالات الدفع مش بتظهر لأي طالب تاني، ورقمك مش بيظهر في لوحة الصدارة.</p></div>' +
+        '<div class="card"><b>حذف الحساب</b><p class="muted small">لطلب حذف حسابك وبياناتك ابعتلنا واتساب من نفس رقم الموبايل المسجل، وهنحذفها خلال 7 أيام.</p>' +
+          '<div style="margin-top:10px">' + waBtn('اطلب حذف حسابك واتساب', 'أنا طالب في منصة ستادي ميشن، وعايز أحذف حسابي وبياناتي.', 'sm') + '</div></div>' +
+        '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>',
       refund:
+        '<div class="card"><b>إزاي تطلب استرداد</b><p class="muted small">لطلب الاسترداد ابعتلنا واتساب على الرقم ده من نفس رقم الموبايل المسجل في حسابك.</p>' +
+          '<div style="margin-top:10px">' + waBtn('اطلب استرداد واتساب', 'أنا طالب في منصة ستادي ميشن، وعايز أطلب استرداد فلوس.', 'sm') + '</div></div>' +
+        '<div class="card"><b>استرداد كامل ٤٨ ساعة</b><p class="muted small">استرداد كامل خلال ٤٨ ساعة من التفعيل، من غير أسئلة.</p></div>' +
         '<div class="card"><b>قبل التفعيل</b><p class="muted small">لو حوّلت والاشتراك متفعلش، المبلغ بيرجع كامل.</p></div>' +
-        '<div class="card"><b>بعد التفعيل</b><p class="muted small">لو الاشتراك اتفعّل وفيه مشكلة، كلّم الإدارة خلال ٤٨ ساعة. بيرجع المبلغ كامل لو خلصت أقل من ٥ دروس.</p></div>' +
-        '<div class="card"><b>بعد كده</b><p class="muted small">مفيش استرداد للأيام اللي استخدمتها. الاشتراك مش بيتجدد تلقائي، فمفيش خصم مفاجئ.</p></div>' +
-        '<p class="hint">الاسترداد بيتم بنفس وسيلة التحويل.</p>'
+        '<div class="card"><b>بعد الـ٤٨ ساعة</b><p class="muted small">مفيش استرداد للأيام اللي استخدمتها. الاشتراك مش بيتجدد تلقائي، فمفيش خصم مفاجئ.</p></div>' +
+        '<p class="hint">الاسترداد بيتم بنفس وسيلة التحويل.</p>' +
+        '<div style="margin-top:16px">' + waBtn('محتاج مساعدة؟ كلّمنا واتساب', WA_HELP) + '</div>'
     }[kind];
 
     var u = current();
+    var head = (u
+      ? '<button class="link" data-action="back">‹ رجوع</button>'
+      : '<button class="link" data-action="nav" data-route="landing">‹ الرئيسية</button>') +
+      '<h1 style="margin-top:8px">' + titles[kind] + '</h1>';
+
     if (u) {
-      shell('', '<button class="link" data-action="back">‹ رجوع</button><h1 style="margin-top:8px">' + titles[kind] + '</h1>' + content);
+      shell('', head + content);
     } else {
-      app.innerHTML = trialStrip() + '<div class="wrap" style="max-width:520px;padding-top:24px">' +
-        '<button class="link" data-action="back">‹ رجوع</button>' +
-        '<h1 style="margin-top:8px">' + titles[kind] + '</h1>' + content + '</div>';
+      app.innerHTML = trialStrip() + '<div class="legal" style="padding-top:22px">' + head + content + '</div>';
     }
   }
 
@@ -2731,6 +3218,7 @@ window.SEED_CURRICULUM = {
   }
 
   function studentRow(s) {
+    var open = ui.pwId === s.id;
     return '<div class="list-row" data-name="' + esc(s.name) + '" data-phone="' + esc(s.phone) + '">' +
       '<div class="avatar" style="width:38px;height:38px">' + esc(initials(s.name)) + '</div>' +
       '<div class="grow"><b>' + esc(s.name) + ' ' + (s.demo ? '<span class="badge-demo">تجريبي</span>' : '') + '</b>' +
@@ -2740,7 +3228,21 @@ window.SEED_CURRICULUM = {
       '<span class="pill ' + (s.subActive ? 'purple' : 'red') + '">' + (s.subActive ? 'اشتراك لحد ' + fmtShort(s.subEnd) : 'مش مفعّل') + '</span>' +
       '<button class="btn sm ' + (s.status === 'active' ? 'danger' : 'ok') + '" data-action="student-status" data-id="' + s.id + '" ' +
       'data-status="' + (s.status === 'active' ? 'suspended' : 'active') + '">' +
-      (s.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button></div></div>';
+      (s.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
+      '<button class="btn sm ghost" data-action="pw-reset" data-id="' + s.id + '">كلمة السر</button></div></div>' +
+      (open
+        ? '<div class="card" style="border-color:rgba(201,168,106,.4);margin-top:8px">' +
+          '<b style="font-size:13.5px">كلمة سر جديدة لـ <span class="gold">' + esc(s.name) + '</span></b>' +
+          '<p class="hint">اتأكد إن الرقم ده بتاعه قبل ما تحدد كلمة سر — الرقم المسجل: <b dir="ltr">' + esc(s.phone) + '</b></p>' +
+          '<form data-form="pw-reset" data-id="' + s.id + '">' +
+          '<label class="field"><span>اكتب رقم الموبايل للتأكيد</span>' +
+          '<input class="input" name="phone_confirm" inputmode="numeric" dir="ltr" style="text-align:end" placeholder="01xxxxxxxxx" required></label>' +
+          '<label class="field"><span>كلمة السر الجديدة</span>' +
+          '<input class="input" name="new_password" placeholder="٦ حروف على الأقل" required></label>' +
+          '<div class="row" style="gap:8px"><button class="btn sm" type="submit">حدد كلمة السر</button>' +
+          '<button class="btn sm ghost" type="button" data-action="pw-cancel">إلغاء</button></div>' +
+          '</form></div>'
+        : '');
   }
 
   function adminSubs() {
@@ -3062,16 +3564,23 @@ window.SEED_CURRICULUM = {
   /* ---------------- router ---------------- */
   function route() {
     clearInterval(quizTimer);
-    var h = (location.hash || '#/home').replace('#/', '');
+    var h = (location.hash || '').replace(/^#\/?/, '');
     var parts = h.split('/');
     var u = current();
-    var isPublic = ['login', 'pricing', 'terms', 'privacy', 'refund'].indexOf(parts[0]) > -1;
+    var pub = ['', 'landing', 'login', 'forgot', 'pricing', 'terms', 'privacy', 'refund'];
+    var isPublic = pub.indexOf(parts[0]) > -1;
 
-    if (!u && !isPublic) { location.hash = '#/login'; return; }
-    if (u && parts[0] === 'login') { location.hash = '#/home'; return; }
+    if (!u && !isPublic) { location.hash = '#/landing'; return; }
+    if (u && (parts[0] === '' || parts[0] === 'landing' || parts[0] === 'login' || parts[0] === 'forgot')) {
+      location.hash = '#/home';
+      return;
+    }
 
     switch (parts[0]) {
+      case '': case 'landing': viewLanding(); break;
       case 'login': viewAuth(); break;
+      case 'forgot': viewForgot(); break;
+      case 'settings': viewSettings(); break;
       case 'pricing': case 'terms': case 'privacy': case 'refund': legalPage(parts[0]); break;
       case 'subscribe': viewSubscribe(); break;
       case 'home': viewHome(); break;
@@ -3323,7 +3832,22 @@ window.SEED_CURRICULUM = {
     if (a === 'nav') { location.hash = '#/' + el.getAttribute('data-route'); return; }
     if (a === 'back') { history.back(); return; }
     if (a === 'auth-mode') { ui.authMode = el.getAttribute('data-mode'); viewAuth(); return; }
-    if (a === 'logout') { DB.logout(); location.hash = '#/login'; return; }
+    if (a === 'auth-go') {
+      ui.authMode = el.getAttribute('data-mode') === 'register' ? 'register' : 'login';
+      if (location.hash === '#/login') viewAuth(); else location.hash = '#/login';
+      return;
+    }
+    if (a === 'focus-start') {
+      localStorage.setItem('sm_focus_start', String(Date.now()));
+      focusLoop();
+      toast('جلسة التركيز بدأت — ٢٥ دقيقة');
+      route();
+      return;
+    }
+    if (a === 'focus-stop') { focusStop(); return; }
+    if (a === 'pw-reset') { ui.pwId = ui.pwId === el.getAttribute('data-id') ? null : el.getAttribute('data-id'); viewAdmin(); return; }
+    if (a === 'pw-cancel') { ui.pwId = null; viewAdmin(); return; }
+    if (a === 'logout') { DB.logout(); ui.authMode = 'login'; ui.pwId = null; location.hash = '#/login'; return; }
     if (a === 'toggle') {
       DB.toggleTask(u.id, el.getAttribute('data-id'));
       route();
@@ -3428,22 +3952,65 @@ window.SEED_CURRICULUM = {
       var mode = ui.authMode;
       var btn = f.querySelector('button[type=submit]');
       var label = btn ? btn.textContent : '';
+      var errBox = document.getElementById('auth-err');
+      var fail = function (msg) {
+        if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+        toast(msg);
+      };
+      if (errBox) { errBox.textContent = ''; errBox.style.display = 'none'; }
       if (btn) { btn.disabled = true; btn.textContent = 'لحظة…'; }
       var done = function (res) {
         if (btn) { btn.disabled = false; btn.textContent = label; }
-        if (!res || res.error) { toast((res && res.error) || 'حصلت مشكلة. جرّب تاني.'); return; }
+        if (!res || res.error) { fail((res && res.error) || 'حصلت مشكلة. جرّب تاني.'); return; }
         location.hash = res.user.role === 'admin' ? '#/admin' : '#/home';
         route();
       };
       if (mode === 'login') {
         DB.login(fd.get('phone'), fd.get('password')).then(done);
       } else {
+        var pw1 = String(fd.get('password') || ''), pw2 = String(fd.get('password2') || '');
+        if (!fd.get('terms')) { if (btn) { btn.disabled = true; btn.textContent = label; } fail('لازم توافق على الشروط وسياسة الخصوصية.'); return; }
+        if (pw1.length < 6) { if (btn) { btn.disabled = false; btn.textContent = label; } fail('كلمة السر لازم ٦ حروف على الأقل.'); return; }
+        if (pw1 !== pw2) { if (btn) { btn.disabled = false; btn.textContent = label; } fail('كلمتا السر مش متطابقتين.'); return; }
         DB.register({
           phone: fd.get('phone'), name: fd.get('name'),
           track_id: fd.get('track_id'), specialty_id: fd.get('specialty_id') || null,
-          password: fd.get('password')
+          password: pw1, password2: pw2, terms: true
         }).then(done);
       }
+      return;
+    }
+    if (f.id === 'forgot-form') {
+      var fp = DB.validPhone(fd.get('phone'));
+      if (!fp) { toast('رقم الموبايل مش مظبوط. اكتبه ١١ رقم زي 01xxxxxxxxx.'); return; }
+      ui.forgotPhone = fp;
+      viewForgot();
+      return;
+    }
+    if (f.id === 'profile-form') {
+      var pb = f.querySelector('button[type=submit]');
+      if (pb) { pb.disabled = true; pb.textContent = 'بيتحفظ…'; }
+      DB.updateProfile({
+        name: fd.get('name'), track_id: fd.get('track_id'), specialty_id: fd.get('specialty_id') || null
+      }).then(function (r) {
+        if (pb) { pb.disabled = false; pb.textContent = 'حفظ البيانات'; }
+        toast(r && r.error ? r.error : 'بياناتك اتحفظت');
+        if (!r.error) route();
+      });
+      return;
+    }
+    if (f.id === 'password-form') {
+      var np = String(fd.get('next') || ''), np2 = String(fd.get('next2') || '');
+      if (np.length < 6) { toast('كلمة السر الجديدة لازم ٦ حروف على الأقل.'); return; }
+      if (np !== np2) { toast('كلمتا السر الجديدتين مش متطابقتين.'); return; }
+      var pb2 = f.querySelector('button[type=submit]');
+      if (pb2) { pb2.disabled = true; pb2.textContent = 'بيتغير…'; }
+      DB.changePassword(fd.get('current'), np).then(function (r) {
+        if (pb2) { pb2.disabled = false; pb2.textContent = 'غيّر كلمة السر'; }
+        if (r && r.error) { toast(r.error); return; }
+        f.reset();
+        toast('كلمة السر اتغيرت');
+      });
       return;
     }
     if (f.id === 'pay-form') {
@@ -3548,6 +4115,21 @@ window.SEED_CURRICULUM = {
       });
       return;
     }
+    if (kind === 'pw-reset') {
+      var sid = f.getAttribute('data-id');
+      var st = DB.students().filter(function (x) { return x.id === sid; })[0];
+      var typed = String(fd.get('phone_confirm') || '').replace(/[^0-9]/g, '').replace(/^20/, '0');
+      var want = String((st && st.phone) || '').replace(/[^0-9]/g, '');
+      if (!st) { toast('الطالب مش موجود.'); return; }
+      if (typed !== want) { toast('الرقم مش مطابق لرقم الطالب. اتأكد منه الأول.'); return; }
+      DB.adminResetPassword(sid, String(fd.get('new_password') || '')).then(function (r) {
+        if (r && r.error) { toast(r.error); return; }
+        ui.pwId = null;
+        toast('كلمة السر اتغيرت لـ ' + st.name + ' — قوله يدخل ويغيّرها من الإعدادات');
+        viewAdmin();
+      });
+      return;
+    }
     if (kind === 'settings') {
       var v1 = String(fd.get('vodafone_1') || '').trim();
       var v2 = String(fd.get('vodafone_2') || '').trim();
@@ -3569,6 +4151,21 @@ window.SEED_CURRICULUM = {
       });
     }
     if (e.target.id === 'track-pick') { fillSpecialties(e.target.value); return; }
+    if (e.target.id === 'terms-check') {
+      var sb = document.getElementById('auth-submit');
+      if (sb) sb.disabled = !e.target.checked;
+      return;
+    }
+    if (e.target.id === 'set-track') {
+      var sel = document.getElementById('set-spec');
+      var field = document.getElementById('set-spec-field');
+      if (!sel || !field) return;
+      var list = DB.specialtiesOf(e.target.value);
+      if (!list.length) { field.style.display = 'none'; sel.innerHTML = ''; return; }
+      field.style.display = '';
+      sel.innerHTML = list.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+      return;
+    }
     if (e.target.id === 'track-select') {
       ui.contentTrack = e.target.value;
       ui.contentSubject = null;
@@ -3600,7 +4197,7 @@ window.SEED_CURRICULUM = {
 
   window.addEventListener('hashchange', route);
   DB.onData(function () { ui.board = null; ui.chals = null; ui.std = {}; route(); });
-  DB.boot(function () { route(); if (current()) DB.ensureNotices().then(function () { if (location.hash.indexOf('notifications') > -1) viewNotices(); }); });
+  DB.boot(function () { route(); if (focusRunning()) focusLoop(); if (current()) DB.ensureNotices().then(function () { if (location.hash.indexOf('notifications') > -1) viewNotices(); }); });
 })();
 
 </script>
