@@ -2969,7 +2969,8 @@ window.SEED_CURRICULUM = {
 
     if (st.result) {
       var r = st.result;
-      var verdict = r.tie ? 'تعادل' : (r.winner_id === u.id ? 'كسبت! 🏆' : 'خسرت المرة دي');
+      var verdict = !r.settled ? 'خلصت دورك — مستني الطرف التاني'
+        : r.tie ? 'تعادل' : (r.winner_id === u.id ? 'كسبت! 🏆' : 'خسرت المرة دي');
       shell('duels', head +
         '<div class="card gold"><b style="font-size:16px">' + verdict + '</b>' +
         '<p class="small" style="margin:8px 0 0">نتيجتك: <b>' + ar(r.score) + ' من ' + ar(r.total) + '</b>' +
