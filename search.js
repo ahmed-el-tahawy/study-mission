@@ -30,16 +30,18 @@
         '<b>اكتب حرفين على الأقل</b><p>مادة، وحدة، أو درس.</p></div>';
       return;
     }
-    var subs = [], units = [];
+    var subs = [], units = [], lessons = [];
     index.items.forEach(function (it) {
       var t = norm(it[2]);
       if (t.indexOf(nq) === -1) return;
       var rank = t.indexOf(nq) === 0 ? 0 : 1;
       if (it[0] === 's') subs.push({ it: it, rank: rank });
+      else if (it[0] === 'l') lessons.push({ it: it, rank: rank });
       else units.push({ it: it, rank: rank });
     });
+    lessons.sort(function (a, b) { return a.rank - b.rank; });
     units.sort(function (a, b) { return a.rank - b.rank; });
-    if (!subs.length && !units.length) {
+    if (!subs.length && !units.length && !lessons.length) {
       host.innerHTML = '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
         '<b>مفيش نتيجة بـ«' + E(q) + '»</b><p>جرّب كلمة أقصر، أو اسم المادة.</p>' +
         '<a class="btn sm ghost" href="subjects.html">تصفّح كل المواد</a></div>';
@@ -56,8 +58,20 @@
           '<span class="row-cta">' + SM.icon('next') + '</span></a>';
       }).join('');
     }
+    if (lessons.length) {
+      out += '<div class="sec"><div><h2>دروس</h2><p class="sub">' + lessons.length + ' نتيجة</p></div></div>';
+      out += lessons.slice(0, 40).map(function (r) {
+        var k = r.it[1], title = r.it[2], lid = r.it[3];
+        var sname = (index.subjects && index.subjects[k]) || '';
+        return '<a class="list-row" href="lesson.html?k=' + encodeURIComponent(k) + '&l=' +
+          encodeURIComponent(lid) + '">' +
+          '<span class="xthumb">' + SM.icon('play') + '</span>' +
+          '<span class="grow"><b>' + E(title) + '</b><span>' + E(sname) + '</span></span>' +
+          '<span class="row-cta">' + SM.icon('next') + '</span></a>';
+      }).join('');
+    }
     if (units.length) {
-      out += '<div class="sec"><div><h2>وحدات ودروس</h2><p class="sub">' +
+      out += '<div class="sec"><div><h2>وحدات</h2><p class="sub">' +
         units.length + ' نتيجة</p></div></div>';
       out += units.slice(0, 40).map(function (r) {
         var k = String(r.it[1]).split('|')[0];
