@@ -1157,3 +1157,10 @@ html[data-theme="navy"] body{background:var(--bg)}
 .nav::after{background:linear-gradient(90deg, transparent, rgba(165,43,57,.35), transparent)}
 .nav-links a[aria-current="page"]{color:var(--text)}
 .tabbar{background:rgba(12,5,7,.97);border-top:1px solid rgba(165,43,57,.22)}
+
+/* الحقول على أرضية عنابية، مش زرقاء */
+.input,select.input,textarea.input{background:linear-gradient(180deg,rgba(24,11,16,.92),rgba(18,8,12,.92))}
+.input:hover{border-color:rgba(201,168,106,.28)}
+.input:focus{border-color:rgba(165,43,57,.65);
+  box-shadow:0 0 0 3px rgba(165,43,57,.16), 0 0 26px -16px rgba(165,43,57,.8)}
+.skeleton{background:linear-gradient(90deg,rgba(243,238,239,.05),rgba(243,238,239,.10),rgba(243,238,239,.05))}
