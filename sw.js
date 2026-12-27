@@ -1,8 +1,9 @@
-/* ستادي ميشن — service worker
-   HTML: الشبكة الأول (عشان المحتوى ميتأخرش)، ولو النت فصل بنعرض آخر نسخة.
-   CSS/JS/JSON: بنعرض المحفوظ فورًا وبنحدّثه في الخلفية. */
-var V = 'sm-v1';
-var SHELL = ['app.css', 'app.js', 'catalog.json', 'offline.html'];
+/* ستادي ميشن — service worker (نسخة ٢، ٢٨ ديسمبر ٢٠٢٦)
+   التغيير الأساسي: كل JSON (catalog, بحث, بيانات الدروس) بقى الشبكة الأول،
+   فالبحث والكتالوج مبيقدموش نسخة قديمة. HTML الشبكة الأول برضه.
+   CSS/JS/الخطوط: بنعرض المحفوظ فورًا وبنحدّثه في الخلفية (سريع على ١.٣KB/s). */
+var V = 'sm-v2';
+var SHELL = ['app.css', 'app.js', 'offline.html'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -13,6 +14,8 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+function put(req, r) { if (r && r.ok) { var copy = r.clone(); caches.open(V).then(function (c) { c.put(req, copy); }); } return r; }
+
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
@@ -20,22 +23,21 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== location.origin) return;          /* Supabase goes straight to the network */
 
   var isDoc = req.mode === 'navigate' || /\.html$/.test(url.pathname);
-  if (isDoc) {
-    e.respondWith(fetch(req).then(function (r) {
-      var copy = r.clone();
-      caches.open(V).then(function (c) { c.put(req, copy); });
-      return r;
-    }).catch(function () {
-      return caches.match(req).then(function (hit) { return hit || caches.match('offline.html'); });
+  var isJson = /\.json$/.test(url.pathname) || (req.headers.get('accept') || '').indexOf('application/json') > -1;
+
+  /* HTML و JSON: الشبكة الأول — عشان التحديثات والبحث يظهروا فورًا */
+  if (isDoc || isJson) {
+    e.respondWith(fetch(req).then(function (r) { return put(req, r); }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        return hit || (isDoc ? caches.match('offline.html') : new Response('{"error":"offline"}', { status: 503, headers: { 'Content-Type': 'application/json' } }));
+      });
     }));
     return;
   }
 
+  /* الباقي: المحفوظ فورًا + تحديث في الخلفية */
   e.respondWith(caches.match(req).then(function (hit) {
-    var net = fetch(req).then(function (r) {
-      if (r && r.ok) { var copy = r.clone(); caches.open(V).then(function (c) { c.put(req, copy); }); }
-      return r;
-    }).catch(function () { return hit; });
+    var net = fetch(req).then(function (r) { return put(req, r); }).catch(function () { return hit; });
     return hit || net;
   }));
 });
