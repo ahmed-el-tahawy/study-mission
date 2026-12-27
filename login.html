@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>الدخول — ستادي ميشن</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23C1FF11'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-page="login">
+<div id="nav"></div>
+
+<div class="wrap"><div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="seg" role="tablist">
+      <button type="button" id="tab-in" role="tab" aria-selected="true" aria-controls="pane-in">دخول</button>
+      <button type="button" id="tab-up" role="tab" aria-selected="false" aria-controls="pane-up">حساب جديد</button>
+    </div>
+
+    <div id="msg" class="note" style="display:none;margin-bottom:16px"></div>
+
+    <form id="pane-in" novalidate>
+      <h1>ادخل على حسابك</h1>
+      <p class="lead">برقم الموبايل وكلمة السر اللي سجلت بيهم.</p>
+      <label class="field"><span>رقم الموبايل</span>
+        <input class="input" id="in-phone" type="tel" inputmode="numeric" autocomplete="username"
+               placeholder="01xxxxxxxxx" dir="ltr"></label>
+      <label class="field"><span>كلمة السر</span>
+        <input class="input" id="in-pass" type="password" autocomplete="current-password" placeholder="••••••"></label>
+      <div class="auth-actions">
+        <button class="btn block" id="in-go" type="submit" data-loading="بيدخل…" data-done="تم" data-error="مش مظبوط">ادخل</button>
+      </div>
+      <div class="auth-foot">نسيت كلمة السر؟ كلّم الدعم على واتساب.</div>
+    </form>
+
+    <form id="pane-up" novalidate hidden>
+      <h1>اعمل حساب</h1>
+      <p class="lead">اسمك، رقمك، ومسارك — وكل موادك هتظهر على طول.</p>
+
+      <label class="field"><span>الاسم</span>
+        <input class="input" id="up-name" type="text" autocomplete="name" placeholder="اسمك زي ما تحب يظهر"></label>
+      <label class="field"><span>رقم الموبايل</span>
+        <input class="input" id="up-phone" type="tel" inputmode="numeric" autocomplete="username"
+               placeholder="01xxxxxxxxx" dir="ltr"></label>
+      <label class="field"><span>كلمة السر</span>
+        <input class="input" id="up-pass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label>
+      <label class="field"><span>تأكيد كلمة السر</span>
+        <input class="input" id="up-pass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني"></label>
+
+      <div class="field"><span>مسارك</span>
+        <div class="track-pick" id="tracks"></div>
+      </div>
+
+      <label class="field"><span>مادة التخصص</span>
+        <select class="input" id="up-spec"></select>
+        <span class="hint" id="spec-hint"></span></label>
+
+      <label class="field"><span>اللغة التانية</span>
+        <select class="input" id="up-lang"></select>
+        <span class="hint" id="lang-hint"></span></label>
+
+      <div class="auth-actions">
+        <button class="btn block" id="up-go" type="submit" data-loading="بنسجّل…" data-done="تم">اعمل الحساب</button>
+      </div>
+      <div class="auth-foot">بإنشاء الحساب بتوافق على استخدام المحتوى ليك لوحدك.</div>
+    </form>
+  </div>
+
+  <p class="tiny" style="text-align:center;margin-top:16px">ستادي ميشن · منهج تانية بكالوريا المصرية</p>
+</div></div>
+
+<script src="app.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>

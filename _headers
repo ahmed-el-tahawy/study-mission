@@ -1,0 +1,20 @@
+# نسخة معاينة — ممنوع تتأرشف في محركات البحث
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/app.css
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/app.js
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/catalog.json
+  Cache-Control: public, max-age=1800
+
+/o-*.json
+  Cache-Control: public, max-age=1800
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

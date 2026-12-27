@@ -1,75 +1,41 @@
-/* STUDY MISSION service worker — app shell only.
-   Rules:
-   - never cache API traffic (Supabase REST / auth): the app must always read live data;
-   - the shell is versioned, and a new deploy takes over on the next open (skipWaiting + claim);
-   - navigation is network-first so a fresh deploy wins, with the cached shell as offline fallback. */
-const VERSION = 'sm-shell-2026-12-24a';
-const CACHE = VERSION;
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png',
-  './og.png'
-];
+/* ستادي ميشن — service worker
+   HTML: الشبكة الأول (عشان المحتوى ميتأخرش)، ولو النت فصل بنعرض آخر نسخة.
+   CSS/JS/JSON: بنعرض المحفوظ فورًا وبنحدّثه في الخلفية. */
+var V = 'sm-v1';
+var SHELL = ['app.css', 'app.js', 'catalog.json', 'offline.html'];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-function isApi(url) {
-  return /supabase\.co$/.test(url.hostname) ||
-    /\/rest\/v1\//.test(url.pathname) ||
-    /\/auth\/v1\//.test(url.pathname) ||
-    /\/rpc\//.test(url.pathname);
-}
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin || isApi(url)) return; // live data: never cached, never intercepted
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;          /* Supabase goes straight to the network */
 
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => undefined);
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
-    );
+  var isDoc = req.mode === 'navigate' || /\.html$/.test(url.pathname);
+  if (isDoc) {
+    e.respondWith(fetch(req).then(function (r) {
+      var copy = r.clone();
+      caches.open(V).then(function (c) { c.put(req, copy); });
+      return r;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || caches.match('offline.html'); });
+    }));
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
-        }
-        return res;
-      }).catch(() => hit);
-    })
-  );
+  e.respondWith(caches.match(req).then(function (hit) {
+    var net = fetch(req).then(function (r) {
+      if (r && r.ok) { var copy = r.clone(); caches.open(V).then(function (c) { c.put(req, copy); }); }
+      return r;
+    }).catch(function () { return hit; });
+    return hit || net;
+  }));
 });
