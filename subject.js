@@ -98,9 +98,10 @@
   function loadExams() {
     var host = document.getElementById('exams-live');
     if (!host) return;
-    SMDB.select('quizzes', 'select=id,title,lesson_id,kind&subject_id=eq.' + subj.id + '&order=created_at.asc&limit=200')
+    SMDB.rpc('quizzes_for_subject', { p_subject: subj.id })
       .then(function (rows) {
-        if (!rows || !rows.length) {
+        rows = rows || [];
+        if (!rows.length) {
           host.innerHTML = '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
             '<b>مفيش اختبارات منشورة للمادة دي</b></div>';
           return;
@@ -111,7 +112,9 @@
           return '<a class="xrow" href="exam.html?id=' + encodeURIComponent(q.id) + '">' +
             '<span class="xthumb quiz" aria-hidden="true">' + SM.icon('quiz') + '</span>' +
             '<span class="xmain"><b>' + E(q.title || 'اختبار') + '</b>' +
-            '<span class="tiny">' + E(byLesson[q.lesson_id] || '') + '</span></span></a>';
+            '<span class="tiny">' + E(byLesson[q.lesson_id] || '') +
+              ' · ' + N(q.questions || 0) + ' سؤال' + (q.minutes ? ' · ' + N(q.minutes) + ' دقيقة' : '') +
+            '</span></span></a>';
         }).join('') + '</div>';
       })
       .catch(function () {
