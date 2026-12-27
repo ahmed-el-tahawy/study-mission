@@ -338,6 +338,7 @@
           link('subjects', 'المواد والمنهج', 'subjects.html') +
           '<a href="index.html#features">المميزات</a>' +
           '<a href="index.html#how">إزاي بتمشي</a>' +
+          '<a href="index.html#pricing">الاشتراك</a>' +
           '<a href="index.html#faq">أسئلة شائعة</a>' +
         '</nav>' +
         '<div class="drawer-foot">' +

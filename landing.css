@@ -134,3 +134,13 @@ html[data-mode="light"] .h1,html[data-mode="light"] .h2{background:none;color:#1
 .caps{padding-inline:2px}
 .caps .cap:first-child{margin-inline-start:0}
 body.pub{padding-top:56px}
+
+/* ---- كارت الاشتراك: سعر واحد (أحمد، ٢٧ ديسمبر) ---- */
+.price{padding:18px}
+.price-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.price-num{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
+.price-num em{font-size:14px;font-weight:600;font-style:normal;color:var(--muted);margin-inline-start:4px}
+.price-list{list-style:none;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:9px}
+.price-list li{position:relative;padding-inline-start:20px;font-size:13px;color:var(--text);line-height:1.55}
+.price-list li::before{content:"";position:absolute;inset-inline-start:0;top:7px;width:9px;height:9px;border-radius:50%;
+  background:var(--gold-soft);border:1px solid var(--gold-line)}
