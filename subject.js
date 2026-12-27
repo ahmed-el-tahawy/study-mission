@@ -1,65 +1,172 @@
-/* صفحة المادة — الوحدات والدروس من o-<key>.json */
+/* صفحة المادة — تبويبات: المنهج / الاختبارات / الملخصات / الفيديوهات */
 (function () {
   'use strict';
   var N = SM.num, E = SM.esc;
   var key = new URLSearchParams(location.search).get('k') || '';
+  var cat = null, out = null, subj = null, videos = null;
 
   function fail(msg) {
-    document.getElementById('head').innerHTML = '<h1>مش لاقيين المادة</h1><p>' + E(msg) + '</p>' +
-      '<div class="actions"><a class="btn" href="subjects.html">كل المواد</a></div>';
-    document.getElementById('units').innerHTML = '';
+    document.getElementById('units').innerHTML =
+      '<div class="state"><span class="ico">' + SM.icon('empty') + '</span><b>مش لاقيين المادة</b><p>' + E(msg) + '</p>' +
+      '<a class="btn" href="subjects.html">كل المواد</a></div>';
   }
+  if (!key) { fail('اللينك مش ناقص مادة.'); return; }
 
-  if (!key) { fail('اللينك مش ناقص مادة. اختار مادة من القايمة.'); return; }
+  /* ---------- التبويبات ---------- */
+  var tabs = document.getElementById('subj-tabs');
+  var PANES = { plan: 'pane-plan', exams: 'pane-exams', notes: 'pane-notes', videos: 'pane-videos' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    var id = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (x) {
+      var on = x === b;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(PANES).forEach(function (k) {
+      document.getElementById(PANES[k]).hidden = k !== id;
+    });
+    try { b.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (err) {}
+    var cta = document.getElementById('subj-cta');
+    if (cta) cta.hidden = id !== 'plan';
+  });
 
-  Promise.all([SMDB.catalog(), SMDB.outline(key)]).then(function (both) {
-    var cat = both[0], out = both[1];
-    var s = null;
-    for (var i = 0; i < cat.subjects.length; i++) if (cat.subjects[i].k === key) s = cat.subjects[i];
-    if (!s || !out) { fail('المادة دي مش موجودة.'); return; }
-
-    document.title = s.name + ' — ستادي ميشن';
-    document.getElementById('crumb').textContent = s.name;
-    document.getElementById('foot-sub').textContent = 'ستادي ميشن · ' + s.name;
-    document.getElementById('built').textContent = 'المحتوى محدّث ' + SM.date(cat.built);
-
-    var label = s.kind === 'shared' ? 'مشتركة' : s.kind === 'language' ? 'لغة تانية' : (s.trackName || 'تخصص');
-    document.getElementById('head').innerHTML =
-      '<a class="back" href="subjects.html">' + SM.icon('back') + '<span>المواد</span></a>' +
-      '<h1>' + E(s.name) + '</h1>' +
-      '<p>' + N(s.units) + ' وحدة · ' + N(s.lessons) + ' درس · ' + N(s.quiz + s.essay) + ' سؤال · <span class="pill neutral">' + E(label) + '</span></p>';
-
-    if (!SM.signedIn()) {
-      document.getElementById('locknote').innerHTML =
-        '<div class="note" style="margin-bottom:18px">' + SM.icon('lock') +
-        '<span>الدروس كلها مفتوحة للعرض. لو عندك حساب، <a href="login.html?next=' +
-        encodeURIComponent(location.pathname + location.search) + '" style="color:var(--go-2)">ادخل</a> عشان الأسئلة وتقدمك يتحفظوا.</span></div>';
-    }
-
-    var first = out.units[0] && out.units[0].lessons[0] ? out.units[0].lessons[0].id : '';
-    var n = 0;
-    document.getElementById('units').innerHTML = out.units.map(function (u, ui) {
+  /* ---------- المنهج ---------- */
+  function planHTML() {
+    var n = 0, firstLesson = '';
+    return out.units.map(function (u, ui) {
       var rows = u.lessons.map(function (l) {
         n++;
+        if (!firstLesson) firstLesson = l.id;
         var meta = [];
         if (l.p) String(l.p).split('—').forEach(function (part) { var t = part.trim(); if (t) meta.push(E(t)); });
         if (l.m) meta.push(N(l.m) + ' دقيقة');
         if (l.q) meta.push(N(l.q) + ' سؤال');
-        if (l.e) meta.push(N(l.e) + ' مقالي');
-        return '<a class="lesson-row" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(l.id) + '">' +
-          '<span class="lesson-num">' + N(n) + '</span>' +
+        var hasVid = videos && videos.some(function (v) { return v.lesson_id === l.id; });
+        return '<a class="lesson-row' + (hasVid ? ' has-vid' : '') + '" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(l.id) + '">' +
+          '<span class="lesson-num">' + (hasVid ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' : N(n)) + '</span>' +
           '<span class="lesson-main"><b>' + E(l.t) + '</b>' +
             '<span class="lesson-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</span></span>' +
           '<span class="lesson-actions row-cta">' + SM.icon('next') + '</span>' +
         '</a>';
       }).join('');
       return '<details class="unit"' + (ui === 0 ? ' open' : '') + '>' +
-        '<summary class="unit-head"><b>' + E(u.name) + '</b>' +
-          '<span class="tiny">' + N(u.lessons.length) + ' درس</span>' + SM.icon('down', 'caret') + '</summary>' +
+        '<summary class="unit-head">' +
+          '<span class="unit-num">' + N(ui + 1) + '</span>' +
+          '<span class="unit-title"><b>' + E(u.name) + '</b>' +
+            '<span class="tiny">' + N(u.lessons.length) + ' درس' +
+            (u.lessons.some(function (l) { return l.q; }) ? ' · أسئلة' : '') + '</span></span>' +
+          SM.icon('down', 'caret') +
+        '</summary>' +
         '<div class="unit-body"><div class="lesson-list">' + rows + '</div></div>' +
       '</details>';
-    }).join('');
-  }).catch(function () {
-    fail('النت فصل أو الملف مش موجود. جرّب تحدّث الصفحة.');
-  });
+    }).join('') + '<div id="first-lesson" data-id="' + E(firstLesson) + '" hidden></div>';
+  }
+
+  /* ---------- الفيديوهات ---------- */
+  function videosHTML() {
+    if (!videos) return '<div class="skeleton sk-line w60"></div>';
+    if (!videos.length) {
+      return '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
+        '<b>مفيش فيديوهات للمادة دي لسه</b><p>بنراجع الفيديوهات قبل ما تنزل، والدرس اللي ملهوش فيديو بيفضل مفتوح بأسئلته.</p></div>';
+    }
+    var byLesson = {};
+    out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
+    return '<div class="vlist">' + videos.map(function (v) {
+      var mins = v.duration_s ? Math.round(v.duration_s / 60) : 0;
+      return '<a class="vrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(v.lesson_id) + '">' +
+        '<span class="vthumb" aria-hidden="true">' + SM.icon('play') + '</span>' +
+        '<span class="vmain"><b>' + E(byLesson[v.lesson_id] || v.title_ar || 'درس') + '</b>' +
+          '<span class="tiny">' + E(v.title_ar || '') + (mins ? ' · ' + N(mins) + ' دقيقة' : '') + '</span></span>' +
+      '</a>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- الاختبارات ---------- */
+  function examsHTML() {
+    var count = subj ? subj.quiz : 0;
+    if (!SM.signedIn()) {
+      return '<div class="state"><span class="ico">' + SM.icon('lock') + '</span>' +
+        '<b>' + N(count) + ' اختبار في المادة دي</b>' +
+        '<p>الاختبارات بتفتح للطالب المسجّل عشان نتحفظ نتيجتك ونعرف نراجع أخطاءك.</p>' +
+        '<a class="btn" href="login.html?next=' + encodeURIComponent(location.pathname + location.search) + '">ادخل عشان تحل</a></div>';
+    }
+    return '<div id="exams-live"><div class="skeleton sk-line w60"></div><div class="skeleton sk-line w40" style="margin-top:10px"></div></div>';
+  }
+
+  function loadExams() {
+    var host = document.getElementById('exams-live');
+    if (!host) return;
+    SMDB.select('quizzes', 'select=id,title,lesson_id,kind&subject_id=eq.' + subj.id + '&order=created_at.asc&limit=200')
+      .then(function (rows) {
+        if (!rows || !rows.length) {
+          host.innerHTML = '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
+            '<b>مفيش اختبارات منشورة للمادة دي</b></div>';
+          return;
+        }
+        var byLesson = {};
+        out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
+        host.innerHTML = '<div class="vlist">' + rows.map(function (q) {
+          return '<a class="vrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(q.lesson_id || '') + '#quiz">' +
+            '<span class="vthumb quiz" aria-hidden="true">' + SM.icon('quiz') + '</span>' +
+            '<span class="vmain"><b>' + E(q.title || 'اختبار') + '</b>' +
+            '<span class="tiny">' + E(byLesson[q.lesson_id] || '') + '</span></span></a>';
+        }).join('') + '</div>';
+      })
+      .catch(function () {
+        host.innerHTML = '<div class="state error"><span class="ico">' + SM.icon('error') + '</span>' +
+          '<b>مقدرناش نحمّل الاختبارات</b><p>جرّب تحدّث الصفحة.</p></div>';
+      });
+  }
+
+  /* ---------- الملخصات ---------- */
+  function notesHTML() {
+    return '<div class="state"><span class="ico">' + SM.icon('note') + '</span>' +
+      '<b>الملخصات لسه مش موجودة</b>' +
+      '<p>مفيش ملخص واحد منشور للمادة دي لحد دلوقتي. مش هنعرض ملخصات مش من إعدادنا أو مش مراجعة، ولما تنزل هتلاقيها هنا.</p>' +
+      '<a class="btn secondary" href="#plan">شوف المنهج</a></div>';
+  }
+
+  /* ---------- التشغيل ---------- */
+  Promise.all([SMDB.catalog(), SMDB.outline(key)]).then(function (both) {
+    cat = both[0]; out = both[1];
+    cat.subjects.forEach(function (s) { if (s.k === key) subj = s; });
+    if (!subj || !out) { fail('المادة دي مش موجودة.'); return; }
+
+    document.title = subj.name + ' — ستادي ميشن';
+    document.getElementById('subj-name').textContent = subj.name;
+    document.getElementById('subj-meta').textContent =
+      N(subj.units) + ' وحدة · ' + N(subj.lessons) + ' درس · ' + N(subj.quiz) + ' اختبار';
+    document.getElementById('foot-sub').textContent = 'ستادي ميشن · ' + subj.name;
+    document.getElementById('built').textContent = 'المحتوى محدّث ' + SM.date(cat.built);
+
+    if (!SM.signedIn()) {
+      document.getElementById('locknote').innerHTML =
+        '<div class="note" style="margin-bottom:14px">' + SM.icon('lock') +
+        '<span>المنهج مفتوح للعرض. <a href="login.html?next=' +
+        encodeURIComponent(location.pathname + location.search) + '">ادخل</a> عشان الأسئلة وتقدمك يتحفظوا.</span></div>';
+    }
+
+    SMDB.select('videos', 'select=id,lesson_id,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
+      '&status=eq.published&order=sort.asc&limit=300')
+      .then(function (rows) { videos = rows || []; })
+      .catch(function () { videos = []; })
+      .then(function () {
+        document.getElementById('units').innerHTML = planHTML();
+        document.getElementById('videos').innerHTML = videosHTML();
+        document.getElementById('exams').innerHTML = examsHTML();
+        document.getElementById('notes').innerHTML = notesHTML();
+        loadExams();
+        var cta = document.getElementById('subj-cta');
+        var first = document.getElementById('first-lesson');
+        var id = first ? first.getAttribute('data-id') : '';
+        if (id) {
+          document.getElementById('cta-btn').setAttribute('href',
+            'lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(id));
+          document.getElementById('cta-btn').textContent = SM.signedIn() ? 'أكمل من حيث توقفت' : 'ابدأ من أول درس';
+          cta.hidden = false;
+        }
+      });
+  }).catch(function () { fail('النت فصل أو الملف مش موجود. جرّب تحدّث الصفحة.'); });
 })();

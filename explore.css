@@ -1,0 +1,26 @@
+/* كروت المواد — صفحة الاستكشاف بس */
+/* ---- صفحة استكشاف المواد (من غير حساب) ---- */
+.search-input{width:100%;margin-bottom:16px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.scard{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 13px;border-radius:16px;
+  background:linear-gradient(170deg,var(--card),var(--bg-2));border:1px solid var(--line);
+  min-height:132px;overflow:hidden}
+.scard::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--hue);opacity:.75}
+.scard:hover{border-color:var(--gold-line);transform:translateY(-1px)}
+.scard-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--hue) 18%,transparent);
+  border:1px solid color-mix(in srgb,var(--hue) 40%,transparent);
+  color:var(--hue);font-weight:800;font-size:15px}
+.scard b{font-size:13.5px;font-weight:700;color:var(--text-bright);line-height:1.35}
+.scard-kind{font-size:10.5px;color:var(--muted-2)}
+.scard-meta{font-size:11px;color:var(--muted);margin-top:auto}
+.guest-note{margin-top:18px;padding:16px}
+.guest-note b{display:block;font-size:14px;color:var(--text-bright);margin-bottom:6px}
+.guest-note .btn{margin-top:12px;min-height:48px}
+@media (min-width:720px){ .sgrid{grid-template-columns:repeat(3,minmax(0,1fr))} .scard{min-height:150px} }
+/* محاذاة كروت المواد — البطاقة كلها لليمين، والأيقونة فوق الاسم */
+.sgrid .scard{align-items:flex-start;text-align:right;justify-content:flex-start}
+.sgrid .scard b,.sgrid .scard span{text-align:right;width:100%}
+.sgrid .scard .scard-ico{width:34px}
+.grp-head{margin-bottom:10px}
+.search-input{margin-bottom:12px}
