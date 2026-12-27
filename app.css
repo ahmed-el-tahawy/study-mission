@@ -1079,3 +1079,74 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   .vframe{margin:10px 10px 12px}
   .vbar{margin:0 12px}
 }
+
+/* ==========================================================================
+   السمة الحيّة: بنية المنصة القديمة بخلفية عنابية مائلة للسواد (قرار أحمد)
+   الخلفية عنابي غامق، الكروت درجة أفتح، الفعل عنابي متوهج، الروابط والثانوي دهبي.
+   السمة القديمة البنفسجي محفوظة تحت html[data-theme="purple"]، والعنابي القديم
+   (أزرق) تحت html[data-theme="navy"] — تبديل سطر واحد في <html>.
+   ========================================================================== */
+:root{
+  --bg:#0C0507; --bg-2:#12070B;
+  --card:#160A0F; --card-2:#1B0D13;
+  --text:#F3EEEF; --text-bright:#FFFFFF;
+  --muted:rgba(243,238,239,.66); --muted-2:rgba(243,238,239,.44);
+  --line:rgba(201,168,106,.16); --line-2:rgba(165,43,57,.22);
+  --gold:#c9a86a; --gold-2:#f2d9a4;
+  --green:#3ddc97; --red:#ff9aa5;
+  --go-1:#8A2533; --go-2:#68151D; --go-3:#4E0F16; --go-ink:#ffffff;
+  --go-rgb:165,43,57; --go-line:rgba(165,43,57,.55);
+  --glow-go:0 8px 22px -16px rgba(165,43,57,.85), 0 0 20px -12px rgba(165,43,57,.65);
+  --accent-rgb:165,43,57; --rim:rgba(165,43,57,.35);
+  --r-sm:14px; --r-md:18px; --s5:16px;
+  --fs-h1:clamp(22px,3vw,26px);
+  --shadow-card:0 18px 40px -24px rgba(0,0,0,.90);
+}
+body{
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(165,43,57,.20), transparent 62%),
+    radial-gradient(900px 500px at 0% 0%, rgba(201,168,106,.07), transparent 55%),
+    var(--bg);
+  line-height:1.6;
+}
+.wrap{max-width:1040px}
+.card{background:linear-gradient(170deg,var(--card),var(--bg-2));
+  border:1px solid var(--line-2);border-radius:var(--r-md);padding:var(--s5);
+  box-shadow:var(--shadow-card)}
+.card::after{display:none}
+.btn{background:linear-gradient(140deg,var(--go-1),var(--go-2) 55%,var(--go-3));
+  border:1px solid var(--go-line);border-radius:var(--r-sm);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), var(--glow-go)}
+.btn::before{display:none}
+.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--gold-2);box-shadow:none}
+.pill{font-size:11px;padding:4px 9px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:var(--muted)}
+.pill.gold{background:rgba(201,168,106,.12);border-color:rgba(201,168,106,.35);color:var(--gold-2)}
+.pill.green{background:rgba(61,220,151,.10);border-color:rgba(61,220,151,.30);color:#9df0c9}
+.pill.red{background:rgba(255,154,165,.10);border-color:rgba(255,154,165,.30);color:#ffc2c9}
+.pill.purple{background:rgba(165,43,57,.16);border-color:var(--line-2);color:#f0b8bf}
+.note a,.crumbs a:hover,.foot a{color:var(--gold-2)}
+
+/* السمة البنفسجي القديمة — محفوظة، مش الحيّة */
+html[data-theme="purple"]{
+  --bg:#08050f; --bg-2:#0f0a1c; --card:#150e28; --card-2:#1c1236;
+  --text:#f4f0fb; --text-bright:#fff;
+  --muted:rgba(244,240,251,.66); --muted-2:rgba(244,240,251,.46);
+  --line:rgba(201,168,106,.16); --line-2:rgba(167,139,250,.16);
+  --go-1:#8b5cf6; --go-2:#7c4dff; --go-3:#5a25d6;
+  --go-rgb:124,77,255; --go-line:rgba(124,77,255,.55);
+  --glow-go:0 10px 24px -14px rgba(124,77,255,.90);
+  --accent-rgb:124,77,255; --rim:rgba(167,139,250,.16);
+}
+html[data-theme="purple"] body{
+  background:radial-gradient(1200px 600px at 100% -10%, rgba(124,77,255,.18), transparent 60%),
+             radial-gradient(900px 500px at 0% 0%, rgba(201,168,106,.08), transparent 55%), var(--bg)}
+
+/* السمة الأزرق العنابي القديمة — محفوظة، مش الحيّة */
+html[data-theme="navy"]{
+  --bg:#080F1B; --bg-2:#0b1422; --card:#101A2A; --card-2:#13202f;
+  --text:#E8EDF5; --text-bright:#F5F8FC;
+  --muted:rgba(232,237,245,.66); --muted-2:rgba(232,237,245,.46);
+  --line:rgba(232,237,245,.10); --line-2:rgba(232,237,245,.06);
+}
+html[data-theme="navy"] body{background:var(--bg)}
