@@ -63,6 +63,8 @@
       '<h1>' + E(les.t) + '</h1>' +
       '<p class="lesson-meta">' + meta + '</p>';
 
+    if (window.SMV) SMV.render(document.getElementById('vids'), lid);
+
     document.getElementById('steps').innerHTML =
       (prev
         ? '<a class="btn secondary sm" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(prev.l.id) + '">' +

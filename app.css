@@ -1016,3 +1016,66 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .opt.is-right{border-color:rgba(165,43,57,.8);background:rgba(104,21,29,.30)}
 .opt.is-wrong{border-color:rgba(232,144,154,.45);background:rgba(232,144,154,.07)}
 .lock{border-color:rgba(165,43,57,.35);background:rgba(104,21,29,.10)}
+
+/* ==========================================================================
+   ألوان الأقسام (لون لكل قسم) — بلوك واحد، تغيير سطر واحد بيلوّن القسم كله
+   القاعدة: اللون يظهر في أيقونة القسم وعنوان صفحته والحالة النشطة ومؤشر
+   "انت فين" — مش في الخلفيات ولا الكروت ولا النص الأساسي.
+   ========================================================================== */
+:root{
+  --sec-videos:#38BDF8;      /* الفيديوهات: سماوي */
+  --sec-videos-ink:#7DD3FC;
+  --sec-quiz:#34D399;        /* الأسئلة والاختبارات: أخضر */
+  --sec-quiz-ink:#6EE7B7;
+  --sec-honour:#E0B341;      /* لوحة الشرف: دهبي */
+  --sec-honour-ink:#F2D488;
+  --sec-schedule:#A78BFA;    /* الجدول: بنفسجي */
+  --sec-favs:#E879F9;        /* المفضلة: فوشيا */
+  --sec-alerts:#FB923C;      /* الإشعارات: برتقالي */
+  --sec-admin:#A52B39;       /* الإدارة: هوية المنصة العنابي */
+}
+
+/* ===== بند ٥: مشغّل فيديوهات الدرس ===== */
+.videos{--sec:var(--sec-videos); --sec-ink:var(--sec-videos-ink)}
+.vhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.vcount{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vlist{display:grid;gap:10px}
+.vrow{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  transition:border-color .18s ease, box-shadow .18s ease}
+.vrow.playing{border-color:color-mix(in srgb, var(--sec) 55%, transparent);
+  box-shadow:0 0 26px -16px var(--sec)}
+.vhit{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:none;border:0;
+  padding:14px;cursor:pointer;color:inherit;font:inherit}
+.vico{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb, var(--sec) 14%, transparent);
+  color:var(--sec-ink);border:1px solid color-mix(in srgb, var(--sec) 34%, transparent)}
+.vico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vrow.watched .vico{background:color-mix(in srgb, var(--sec-quiz) 14%, transparent);
+  color:var(--sec-quiz-ink);border-color:color-mix(in srgb, var(--sec-quiz) 34%, transparent)}
+.vtext{min-width:0;display:grid;gap:5px}
+.vtext b{font-size:14.5px;font-weight:600;line-height:1.5;color:var(--text)}
+.vmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.vpct{color:var(--muted-2)}
+.vrow.watched .vpct{color:var(--sec-quiz-ink)}
+.vbar{height:3px;background:var(--line);margin:0 14px 0}
+.vbar i{display:block;height:100%;width:0;background:var(--sec);transition:width .4s ease}
+.vrow.watched .vbar i{background:var(--sec-quiz)}
+.vmount:empty{display:none}
+.vframe{position:relative;aspect-ratio:16/9;background:#000;margin:12px 14px 14px;border-radius:10px;overflow:hidden}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vresume{font-size:12px;color:var(--muted);padding:0 14px}
+.vresume:empty{display:none}
+.vresume span{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
+.vresume svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+.vempty{border:1px dashed var(--line-2);border-radius:14px;padding:22px 18px;text-align:center;
+  display:grid;gap:8px;justify-items:center;background:var(--card)}
+.vempty svg{width:26px;height:26px;fill:none;stroke:var(--muted-2);stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.vempty b{font-size:15px}
+.vempty p{font-size:13px;color:var(--muted);max-width:34ch;line-height:1.7}
+@media (max-width:520px){
+  .vhit{padding:13px 12px;gap:10px}
+  .vtext b{font-size:14px}
+  .vframe{margin:10px 10px 12px}
+  .vbar{margin:0 12px}
+}
