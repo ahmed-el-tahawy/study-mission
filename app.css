@@ -796,3 +796,65 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 .row-cta svg{width:16px;height:16px;transition:translate .25s var(--ease)}
 .lesson-row:hover .row-cta{color:var(--text)}
 .lesson-row:hover .row-cta svg{translate:-3px 0}
+
+/* ==========================================================================
+   هوية أحمد (٢٧ ديسمبر ٢٠٢٦، المرجع البصري الجديد)
+   الأخضر بقى على كل حاجة تفاعلية: التنقل النشط، التابات، الشرائح المختارة،
+   الأشرطة، الأيقونات اللي بتتفاعل، وحالات الهوفر والفوكس.
+   النص العادي بيفضل أبيض/رمادي. الوهج فضل خفيف زي ما اتوافق عليه.
+   ========================================================================== */
+
+/* ---- التنقل ---- */
+.nav-links a:hover{color:var(--go-1)}
+.nav-links a:hover::after{background:linear-gradient(90deg,transparent,rgba(var(--go-rgb),.75),transparent);
+  box-shadow:0 0 12px rgba(var(--go-rgb),.5);opacity:.7}
+.nav-links a[aria-current="page"]{color:var(--go-2);
+  text-shadow:0 0 18px rgba(var(--go-rgb),.45), 0 0 40px rgba(var(--go-rgb),.20)}
+.nav-links a[aria-current="page"]::after{background:linear-gradient(90deg,transparent,rgba(var(--go-rgb),.95),transparent);
+  box-shadow:0 0 14px rgba(var(--go-rgb),.65), 0 0 30px rgba(var(--go-rgb),.35)}
+.nav-more summary:hover{color:var(--go-1)}
+.avatar:hover{border-color:rgba(var(--go-rgb),.55);box-shadow:inset 0 1px 0 rgba(var(--go-rgb),.2), 0 0 20px -8px rgba(var(--go-rgb),.8)}
+
+/* ---- شريط الموبايل ---- */
+.tabbar a:hover{color:var(--go-1)}
+.tabbar a[aria-current="page"]{color:var(--go-2);
+  background:linear-gradient(180deg,rgba(var(--go-rgb),.16),rgba(var(--go-rgb),.045));
+  box-shadow:inset 0 1px 0 rgba(var(--go-rgb),.22), 0 0 26px -14px rgba(var(--go-rgb),.9)}
+
+/* ---- التركيز والهوفر ---- */
+:focus-visible{outline-color:var(--go-2)}
+.crumbs a:hover,.note a:hover,.page-head .back:hover{color:var(--go-1)}
+.note a{color:var(--go-2)}
+
+/* ---- الأشرطة ---- */
+.bar i{background:linear-gradient(90deg,var(--go-3),var(--go-2) 62%,var(--go-1));
+  box-shadow:0 0 12px -5px rgba(var(--go-rgb),.75)}
+.bar.accent i{background:linear-gradient(90deg,var(--go-3),var(--go-2) 70%,var(--go-1))}
+.pill.live::before{background:var(--go-2);box-shadow:0 0 10px rgba(var(--go-rgb),.9)}
+.eyebrow i{background:var(--go-2);box-shadow:0 0 12px rgba(var(--go-rgb),.85)}
+
+/* ---- الكروت: حدود خضراء خفيفة للمس، محايدة لغير المس ---- */
+.card.hoverable{border-color:rgba(var(--go-rgb),.13)}
+.card.hoverable:hover,.card.hoverable.is-hover{border-color:rgba(var(--go-rgb),.32);
+  box-shadow:var(--shadow-hover), 0 0 40px -30px rgba(var(--go-rgb),.9)}
+.card.hoverable:hover::after,.card.hoverable.is-hover::after{
+  background:linear-gradient(170deg, rgba(var(--go-rgb),.42) 0%, rgba(232,237,245,.16) 26%,
+             rgba(232,237,245,.08) 58%, rgba(var(--go-rgb),.34) 100%)}
+.subj-card:hover .subj-cta{color:var(--go-2)}
+.subj-card:hover .subj-cta svg{color:var(--go-2)}
+
+/* ---- صفوف الدروس ---- */
+.lesson-row:hover{border-color:rgba(var(--go-rgb),.30);
+  box-shadow:0 0 34px -24px rgba(var(--go-rgb),.95)}
+.lesson-row:hover .row-cta{color:var(--go-2)}
+.lesson-row:hover .lesson-num{border-color:rgba(var(--go-rgb),.40);color:var(--go-2);
+  background:rgba(var(--go-rgb),.08)}
+
+/* ---- الوحدات ---- */
+.unit{border-color:rgba(var(--go-rgb),.09)}
+.unit[open]{border-color:rgba(var(--go-rgb),.20)}
+.unit-head:hover{background:rgba(var(--go-rgb),.035)}
+.unit-head:hover .caret,.unit[open] .caret{stroke:var(--go-2)}
+
+/* ---- خيارات الأسئلة ---- */
+.opt:hover{border-color:rgba(var(--go-rgb),.32);background:rgba(var(--go-rgb),.05)}
