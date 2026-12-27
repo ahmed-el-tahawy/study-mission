@@ -108,7 +108,7 @@
         var byLesson = {};
         out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
         host.innerHTML = '<div class="xlist">' + rows.map(function (q) {
-          return '<a class="xrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(q.lesson_id || '') + '#quiz">' +
+          return '<a class="xrow" href="exam.html?id=' + encodeURIComponent(q.id) + '">' +
             '<span class="xthumb quiz" aria-hidden="true">' + SM.icon('quiz') + '</span>' +
             '<span class="xmain"><b>' + E(q.title || 'اختبار') + '</b>' +
             '<span class="tiny">' + E(byLesson[q.lesson_id] || '') + '</span></span></a>';
