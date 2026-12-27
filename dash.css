@@ -1,0 +1,30 @@
+/* لوحة الطالب */
+.dash-head{padding:18px 0 6px}
+.dash-pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dash-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.07);margin:12px 0;overflow:hidden}
+.dash-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#A52B39,#E8C77E);transition:width .4s}
+.task-list{margin-top:6px;display:flex;flex-direction:column;gap:8px}
+.task-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 12px;
+  border-radius:13px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+  color:var(--text);font:inherit;text-align:right;cursor:pointer}
+.task-row:hover{border-color:var(--gold-line)}
+.task-tick{flex:0 0 24px;height:24px;border-radius:8px;display:grid;place-items:center;
+  border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);font-size:13px;font-weight:800}
+.task-row.done{opacity:.62}
+.task-row.done .task-tick{background:var(--gold);color:#2A1B06;border-color:transparent}
+.task-main{flex:1;display:flex;flex-direction:column;gap:2px}
+.task-main b{font-size:13.5px;font-weight:700;color:var(--text-bright)}
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;text-align:center}
+.dash-stats div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+.dash-stats b{display:block;font-size:17px;font-weight:800;color:var(--text-bright)}
+.dash-stats span{font-size:10.5px;color:var(--muted-2)}
+.board{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.board-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.02)}
+.board-row.me{background:rgba(165,43,57,.16);border:1px solid rgba(165,43,57,.34)}
+.board-rank{flex:0 0 24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:11.5px;font-weight:800;
+  background:rgba(255,255,255,.05);color:var(--muted)}
+.board-rank.gold{background:linear-gradient(140deg,#F7E3B4,#C9A86A);color:#2A1B06}
+.board-rank.silver{background:linear-gradient(140deg,#E7E9EC,#A9AFB8);color:#1B1F24}
+.board-rank.bronze{background:linear-gradient(140deg,#E0B08A,#B07B4E);color:#2A1608}
+.board-name{flex:1;font-size:13px;color:var(--text)}
+.board-pts{font-size:12.5px;font-weight:700;color:var(--gold)}
