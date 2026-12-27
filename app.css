@@ -390,11 +390,13 @@ html[data-mode="light"] .pill.purple,html[data-mode="light"] .pill.neutral{color
 
 /* ---- أهداف اللمس: ٤٨px مساحة ضغط على الأقل (أحمد، ٢٨ ديسمبر ٢٠٢٦) ---- */
 .icon-btn,.subj-back{width:44px;height:44px}
-.avatar{width:40px;height:40px}
+.avatar{width:42px;height:42px}
 .btn.sm{min-height:44px}
 .cap,.tabs button,.tabs a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .caps,.tabs{padding-block:2px}
 .brand{min-height:48px;justify-content:center}
+.seg button{min-height:44px;position:relative}
+.seg button::after{content:"";position:absolute;inset:-4px;border-radius:14px}
 .text-link{padding-block:12px;min-height:48px}
 .drawer-links a{min-height:48px;display:flex;align-items:center}
 .icon-btn,.subj-back,.avatar,.btn,.cap,.tabs button,.tabs a{position:relative}
