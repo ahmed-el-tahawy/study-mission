@@ -1,40 +1,16 @@
-/* صفحة المادة — هيدر وتبويبات وشريط سفلي */
-.subj-head{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:8px 12px;
-  background:linear-gradient(180deg,rgba(20,9,13,.98),rgba(12,5,7,.92));
-  border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
-.subj-back{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;
-  border:1px solid var(--line);color:var(--text)}
-.subj-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.subj-title{flex:1;display:flex;flex-direction:column;line-height:1.2;text-align:center}
-.subj-title b{font-size:15px;font-weight:800;color:var(--text-bright)}
-.subj-title small{font-size:10.5px;color:var(--muted-2);margin-top:3px}
-.subj-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
-.subj-tabs{position:sticky;top:57px;z-index:29;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;
-  background:rgba(12,5,7,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-2);
+/* صفحة المادة/الدرس/الاختبار — هيدر وتبويبات وشريط سفلي */
+.subj-head{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:9px;padding:7px 12px;
+  background:rgba(var(--bg-rgb,12,5,7),.96);border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+html[data-mode="light"] .subj-head{background:rgba(255,255,255,.96)}
+.subj-tabs{position:sticky;top:49px;z-index:29;display:flex;gap:7px;overflow-x:auto;padding:8px 12px;
+  background:rgba(var(--bg-rgb,12,5,7),.94);border-bottom:1px solid rgba(var(--wash-rgb),.06);
   scrollbar-width:none}
+html[data-mode="light"] .subj-tabs{background:rgba(255,255,255,.94)}
 .subj-tabs::-webkit-scrollbar{display:none}
-.subj-body{padding:14px 0 90px}
-.subj-cta{position:fixed;inset-inline:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:35;
-  padding:10px 12px;background:linear-gradient(180deg,rgba(12,5,7,0),rgba(12,5,7,.96) 40%)}
-.subj-cta .btn{width:100%;min-height:50px;border-radius:16px}
-.unit-num{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:9px;
-  background:rgba(165,43,57,.16);border:1px solid rgba(165,43,57,.34);color:var(--gold);font-weight:800;font-size:13px}
-.unit-title{flex:1;display:flex;flex-direction:column;gap:2px;text-align:right}
-.unit-title b{font-size:14px;color:var(--text-bright)}
-.lesson-row.has-vid .lesson-num{background:rgba(165,43,57,.24);border-color:rgba(165,43,57,.5);padding:0}
-.lesson-row.has-vid .lesson-num svg{width:14px;height:14px;fill:var(--gold);stroke:none}
-.xlist{display:flex;flex-direction:column;gap:8px}
-.xrow{display:flex;gap:11px;align-items:center;padding:11px;border-radius:14px;
-  background:var(--card);border:1px solid var(--line)}
-.xrow:hover{border-color:var(--gold-line)}
-.xthumb{flex:0 0 44px;height:44px;border-radius:11px;display:grid;place-items:center;
-  background:rgba(165,43,57,.20);border:1px solid rgba(165,43,57,.4)}
-.xthumb svg{width:18px;height:18px;fill:var(--gold);stroke:none}
-.xthumb.quiz{background:rgba(201,168,106,.14);border-color:var(--gold-line)}
-.xthumb.quiz svg{fill:none;stroke:var(--gold);stroke-width:1.8}
-.xmain{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
-.xmain b{font-size:13.5px;color:var(--text-bright);font-weight:700}
-.xmain .tiny{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-.les-progress{height:3px;background:rgba(255,255,255,.07)}
-.les-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#A52B39,#C9A86A);transition:width .35s ease}
+.subj-body{padding:12px 0 16px}
+.subj-cta{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));z-index:35;
+  padding:9px 12px;background:linear-gradient(180deg,rgba(var(--bg-rgb,12,5,7),0),rgba(var(--bg-rgb,12,5,7),.96) 40%)}
+html[data-mode="light"] .subj-cta{background:linear-gradient(180deg,rgba(247,243,244,0),rgba(247,243,244,.96) 40%)}
+.subj-cta .btn{width:100%;min-height:46px;border-radius:var(--radius-sm)}
+.les-progress{height:3px;background:rgba(var(--wash-rgb),.08)}
+.les-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cta-3),var(--cta-1));transition:width .35s ease}

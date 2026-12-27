@@ -237,6 +237,7 @@
   var NAV = [
     { id: 'home',      label: 'الرئيسية',    href: 'index.html',         icon: 'home',  tab: 1 },
     { id: 'subjects',  label: 'المواد',      href: 'subjects.html',      icon: 'grid',  tab: 1 },
+    { id: 'search',    label: 'بحث',        href: 'search.html',        icon: 'search', tab: 1 },
     { id: 'teachers',  label: 'المدرسون',    href: 'teachers.html',      icon: 'user',  soon: 1 },
     { id: 'lessons',   label: 'الدروس',      href: 'lessons.html',       icon: 'play',  soon: 1 },
     { id: 'quizzes',   label: 'الاختبارات',  href: 'quizzes.html',       icon: 'quiz',  soon: 1, tab: 1 },
@@ -305,30 +306,44 @@
   }
 
 
-  /* ---- الواجهات العامة: هيدر رفيع + دراور ٨٠٪ + وضع ليلي ---- */
+  /* ---- الوضع الليلي/الفاتح: مصدر واحد، بيتطبّق على كل الصفحات ---- */
   function applyMode(mode) {
-    if (mode === 'light') document.documentElement.setAttribute('data-mode', 'light');
+    var light = mode === 'light';
+    if (light) document.documentElement.setAttribute('data-mode', 'light');
     else document.documentElement.removeAttribute('data-mode');
     try { localStorage.setItem('sm-mode', mode); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', light ? '#F7F3F4' : '#0C0507');
+    var btns = document.querySelectorAll('[data-mode-btn]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', light ? 'false' : 'true');
+      btns[i].setAttribute('aria-label', light ? 'الوضع الفاتح — دوس للتبديل' : 'الوضع الليلي — دوس للتبديل');
+    }
     var st = document.getElementById('mode-state');
-    var bt = document.getElementById('mode-toggle');
-    if (st) st.textContent = mode === 'light' ? 'مقفول' : 'مفعّل';
-    if (bt) bt.setAttribute('aria-pressed', mode === 'light' ? 'false' : 'true');
+    if (st) st.textContent = light ? 'مقفول' : 'مفعّل';
+  }
+  function savedMode() {
+    try { return localStorage.getItem('sm-mode') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+  }
+  function wireMode() {
+    var btns = document.querySelectorAll('[data-mode-btn]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        applyMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'dark' : 'light');
+      });
+    }
+    applyMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'light' : savedMode());
   }
 
-  function mountPublic() {
-    var host = document.getElementById('pubhead');
+  /* ---- القائمة الجانبية (٨٠٪) للصفحات العامة ---- */
+  function mountDrawer() {
+    var host = document.getElementById('drawer-host');
     if (!host) return;
     var page = currentPage();
     function link(id, label, href) {
       return '<a href="' + href + '"' + (id === page ? ' aria-current="page"' : '') + '>' + label + '</a>';
     }
     host.innerHTML =
-      '<header class="site-head">' +
-        '<a class="brand" href="index.html"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></a>' +
-        '<button class="icon-btn" id="menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="drawer">' +
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
-      '</header>' +
       '<div class="scrim" id="scrim" hidden></div>' +
       '<aside class="drawer" id="drawer" aria-hidden="true" aria-label="القائمة">' +
         '<div class="drawer-top"><b>STUDY <span>MISSION</span></b>' +
@@ -337,15 +352,16 @@
         '<nav class="drawer-links">' +
           link('home', 'الرئيسية', 'index.html') +
           link('subjects', 'المواد والمنهج', 'subjects.html') +
+          link('search', 'بحث', 'search.html') +
+          '<a href="dashboard.html">لوحتي</a>' +
           '<a href="index.html#features">المميزات</a>' +
-          '<a href="index.html#how">إزاي بتمشي</a>' +
           '<a href="index.html#pricing">الاشتراك</a>' +
           '<a href="index.html#faq">أسئلة شائعة</a>' +
         '</nav>' +
         '<div class="drawer-foot">' +
-          '<a class="btn block" href="login.html?mode=signup">إنشاء حساب</a>' +
-          '<a class="btn secondary block" href="login.html">تسجيل الدخول</a>' +
-          '<button class="mode-toggle" id="mode-toggle" type="button" aria-pressed="true">' +
+          '<a class="btn" href="login.html?mode=signup">إنشاء حساب</a>' +
+          '<a class="btn ghost" href="login.html">تسجيل الدخول</a>' +
+          '<button class="mode-toggle" id="mode-toggle" type="button">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>' +
             '<span>الوضع الليلي</span><em id="mode-state">مفعّل</em></button>' +
         '</div>' +
@@ -374,40 +390,42 @@
     if (mt) mt.addEventListener('click', function () {
       applyMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'dark' : 'light');
     });
-    var saved = 'dark';
-    try { saved = localStorage.getItem('sm-mode') || 'dark'; } catch (e) {}
-    applyMode(saved);
+    applyMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'light' : savedMode());
   }
 
-  function mountNav() {
-    var host = document.getElementById('nav');
-    if (!host) return;
-    var page = currentPage();
-    var live = NAV.filter(function (n) { return !n.soon; });
-    var soon = NAV.filter(function (n) { return n.soon; });
-    var links = live.map(function (n) {
-      var on = n.id === page ? ' aria-current="page"' : '';
-      return '<a href="' + n.href + '"' + on + '>' + n.label + '</a>';
-    }).join('') +
-      (soon.length ? '<details class="nav-more"><summary>قريبًا' + svg('down') + '</summary>' +
-        '<div class="menu">' + soon.map(function (n) {
-          return '<span>' + n.label + '<em>لسه</em></span>';
-        }).join('') + '</div></details>' : '');
-    host.className = 'nav';
-    host.innerHTML = '<div class="wrap wide">' +
-        '<a class="brand" href="index.html"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></a>' +
-        '<nav class="nav-links" aria-label="التنقل الرئيسي">' + links + '</nav>' +
-        (signedIn()
-          ? '<a class="avatar" id="me-avatar" href="login.html" title="حسابك">أ</a>'
-          : '<a class="avatar" href="login.html" title="ادخل على حسابك" aria-label="دخول">' + svg('user') + '</a>') +
-      '</div>';
+  /* ---- الأفاتار: أول حرف من الاسم، أو أيقونة داخل ---- */
+  function mountAvatar() {
     var av = document.getElementById('me-avatar');
-    if (av && window.SMDB) {
-      window.SMDB.profile().then(function (p) {
-        var name = (p.user && p.user.name) || (p.profile && p.profile.alias) || '';
-        if (name) { av.textContent = name.trim().charAt(0); av.title = name; }
-      }).catch(function () {});
-    }
+    if (!av || !window.SMDB) return;
+    if (!signedIn()) { av.setAttribute('href', 'login.html'); av.innerHTML = svg('user'); return; }
+    av.setAttribute('href', 'account.html');
+    window.SMDB.profile().then(function (p) {
+      var name = (p.user && p.user.name) || (p.profile && p.profile.alias) || '';
+      if (name) { av.textContent = name.trim().charAt(0); av.setAttribute('aria-label', name); }
+    }).catch(function () {});
+  }
+
+  /* ---- تثبيت التطبيق (PWA) ---- */
+  var installEvt = null;
+  function wireInstall() {
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      installEvt = e;
+      var b = document.getElementById('install-btn');
+      var s = document.getElementById('install-signup');
+      if (b) { b.hidden = false; if (s) s.hidden = true; }
+    });
+    var b = document.getElementById('install-btn');
+    if (b) b.addEventListener('click', function () {
+      if (!installEvt) return;
+      installEvt.prompt();
+      installEvt.userChoice.then(function () { installEvt = null; b.hidden = true; });
+    });
+    window.addEventListener('appinstalled', function () {
+      var bb = document.getElementById('install-btn');
+      if (bb) bb.hidden = true;
+      toast('تم التثبيت — افتحها من شاشتك');
+    });
   }
 
   function mountTabbar() {
@@ -422,10 +440,10 @@
     host.className = 'tabbar';
     host.setAttribute('role', 'navigation');
     host.setAttribute('aria-label', 'التنقل');
-    host.innerHTML = NAV.filter(function (n) { return n.tab; }).map(function (n) {
-      if (n.soon) return '<span class="is-soon" title="لسه مش جاهزة">' + svg(n.icon) + '<span>' + n.label + '</span></span>';
+    host.innerHTML = NAV.filter(function (n) { return n.tab && !n.soon; }).map(function (n) {
+      if (n.soon) return '<span class="tab is-soon" title="لسه مش جاهزة">' + svg(n.icon) + '<span>' + n.label + '</span></span>';
       var on = n.id === page ? ' aria-current="page"' : '';
-      return '<a href="' + n.href + '"' + on + '>' + svg(n.icon) + '<span>' + n.label + '</span></a>';
+      return '<a class="tab" href="' + n.href + '"' + on + '>' + svg(n.icon) + '<span>' + n.label + '</span></a>';
     }).join('');
     document.body.classList.add('has-tabbar');
   }
@@ -532,10 +550,13 @@
   }
 
   function init() {
-    if (document.getElementById('pubhead')) mountPublic();
-    else mountNav();
+    wireMode();
+    mountDrawer();
     mountTabbar();
-    wireButtons(); registerSW();
+    mountAvatar();
+    wireButtons();
+    wireInstall();
+    registerSW();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -544,6 +565,6 @@
   window.SM = {
     nav: NAV, icon: svg, num: num, esc: esc, date: date, signedIn: signedIn,
     pageHead: pageHead, state: state, skeleton: skeleton, toast: toast,
-    btnState: btnState, wireButtons: wireButtons
+    btnState: btnState, wireButtons: wireButtons, applyMode: applyMode, toast: toast
   };
 })();

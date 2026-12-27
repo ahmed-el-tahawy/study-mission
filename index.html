@@ -7,80 +7,76 @@
 <meta name="theme-color" content="#0C0507">
 <title>ستادي ميشن — منهج تانية بكالوريا</title>
 <meta name="description" content="كل منهج تانية بكالوريا المصرية مرتّب درس ورا درس، مع أسئلة لكل درس.">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%238A2533'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="landing.css">
+<script>try{if(localStorage.getItem('sm-mode')==='light')document.documentElement.setAttribute('data-mode','light')}catch(e){}</script>
 </head>
-<body data-page="home" class="landing">
+<body data-page="home">
 
-<div id="pubhead"></div>
+<div class="topbar"><div class="wrap topbar-in">
+  <a class="brand" href="index.html"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></a>
+  <span class="spacer"></span>
+  <button class="icon-btn" type="button" data-mode-btn aria-label="الوضع الليلي" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  <a class="btn sm ghost" href="login.html">دخول</a>
+  <button class="icon-btn" id="menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></div>
+<div id="drawer-host"></div>
 
-<main>
+<main class="wrap screen">
 
-<section class="hero2">
-  <div class="wrap">
+  <section class="hero2">
     <span class="eyebrow"><i></i> منهج تانية بكالوريا المصرية</span>
     <h1 class="h1">كل المنهج مرتّب<br>درس ورا درس</h1>
     <p class="lead">اختار مسارك، تلاقي موادك ودروسك بالترتيب، وكل درس معاه أسئلته.</p>
-    <ul class="hero-checks">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>المنهج كامل بالترتيب الرسمي، من غير حاجة ناقصة</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>فيديو شرح لكل درس من قناة صاحبه، بيتعرض جوه المنصة</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>أسئلة على كل درس، وبتشوف إجابتك وشرحها بعد ما تحل</span></li>
-    </ul>
-    <a class="btn gold hero-cta" href="login.html?mode=signup">ابدأ مذاكرة</a>
+    <a class="btn" href="login.html?mode=signup">ابدأ مذاكرة</a>
     <a class="text-link" href="subjects.html">تصفّح المواد من غير حساب</a>
-  </div>
-</section>
+    <ul class="hero-checks">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>المنهج كامل بالترتيب الرسمي</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>فيديو شرح لكل درس من قناة صاحبه، بيتعرض جوه المنصة</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>أسئلة على كل درس، وبتشوف الإجابة بعد ما تحل</span></li>
+    </ul>
+  </section>
 
-<section class="section tight"><div class="wrap">
   <div class="stats" id="stats">
-    <div class="card stat"><b>—</b><span>مادة</span></div>
-    <div class="card stat"><b>—</b><span>درس</span></div>
-    <div class="card stat"><b>—</b><span>سؤال</span></div>
+    <div class="stat"><b>—</b><span>مادة</span></div>
+    <div class="stat"><b>—</b><span>درس</span></div>
+    <div class="stat"><b>—</b><span>سؤال</span></div>
   </div>
-  <p class="tiny center" id="stats-note"></p>
-</div></section>
+  <p class="tiny muted center" id="stats-note" style="margin-top:8px"></p>
 
-<section class="section" id="features"><div class="wrap">
-  <div class="section-head"><div><h2>اللي بتعمله المنصة</h2><p>أربع حاجات بس، وكل واحدة شغالة على بيانات حقيقية</p></div></div>
+  <div class="sec" id="features"><div><h2>اللي بتعمله المنصة</h2><p class="sub">٤ حاجات، وكل واحدة شغالة على بيانات حقيقية</p></div></div>
   <div class="feat-grid" id="features-grid">
-    <article class="feat card">
-      <span class="feat-ico sky"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="13" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>
-      <h3>فيديو لكل درس</h3>
-      <p>شرح الدرس من قناة صاحبه على يوتيوب، بيتعرض جوه الصفحة من غير ما تسيبها، وبيحفظ مكانك لما ترجع.</p>
+    <article class="card feat">
+      <span class="feat-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="13" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>
+      <div><h3>فيديو لكل درس</h3><p>شرح الدرس من قناة صاحبه على يوتيوب، بيتعرض جوه الصفحة، وبيحفظ مكانك لما ترجع.</p></div>
     </article>
-    <article class="feat card">
-      <span class="feat-ico green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12l2.5 2.5L16 9"/></svg></span>
-      <h3>أسئلة على كل درس</h3>
-      <p>أسئلة اختيار ومقالي مربوطة بالدرس نفسه، بتشوف نتيجتك وشرح الإجابة بعد ما تحل.</p>
+    <article class="card feat">
+      <span class="feat-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12l2.5 2.5L16 9"/></svg></span>
+      <div><h3>أسئلة على كل درس</h3><p>أسئلة اختيار ومقالي مربوطة بالدرس نفسه، وبتشوف نتيجتك بعد ما تسلّم.</p></div>
     </article>
-    <article class="feat card">
-      <span class="feat-ico copper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg></span>
-      <h3>تقدّمك محفوظ</h3>
-      <p>الدرس اللي خلصته والفيديو اللي وقفت عنده بيتسجلوا في حسابك، فترجع تكمل من نفس المكان.</p>
+    <article class="card feat">
+      <span class="feat-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg></span>
+      <div><h3>تقدّمك محفوظ</h3><p>الدرس اللي خلصته والفيديو اللي وقفت عنده بيتسجلوا في حسابك.</p></div>
     </article>
-    <article class="feat card">
-      <span class="feat-ico gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.6l5.9-.8z"/></svg></span>
-      <h3>منهجك إنت</h3>
-      <p>بتختار مسارك، والمنصة بتعرض موادك إنت بس — مش كل مواد الثانوية.</p>
+    <article class="card feat">
+      <span class="feat-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.6l5.9-.8z"/></svg></span>
+      <div><h3>منهجك إنت</h3><p>بتختار مسارك، والمنصة بتعرض موادك إنت بس.</p></div>
     </article>
   </div>
-</div></section>
 
-<section class="section" id="how"><div class="wrap">
-  <h2 class="h2">إزاي بتمشي</h2>
+  <div class="sec" id="how"><div><h2>إزاي بتمشي</h2><p class="sub">٤ خطوات من أول ما تفتح لآخر ما تحل</p></div></div>
   <ol class="steps">
-    <li><b>١</b><div><h3>اختار مسارك</h3><p>أربع مسارات: طب وعلوم حياة، هندسة وعلوم حاسب، أعمال، آداب وفنون. مواد المسار بتتحدد على أساسه.</p></div></li>
+    <li><b>١</b><div><h3>اختار مسارك</h3><p>أربع مسارات: طب وعلوم حياة، هندسة وعلوم حاسب، أعمال، آداب وفنون.</p></div></li>
     <li><b>٢</b><div><h3>امشي على الدروس</h3><p>كل مادة مقسّمة وحدات ودروس بالترتيب، وكل درس معاه رقم صفحته في الكتاب.</p></div></li>
-    <li><b>٣</b><div><h3>حل الأسئلة</h3><p>لكل درس أسئلة اختيار ومقالي. بتحل، وبتشوف الإجابة بعد ما تسلّم.</p></div></li>
+    <li><b>٣</b><div><h3>حل الأسئلة</h3><p>لكل درس أسئلة اختيار ومقالي، وبتشوف الإجابة بعد ما تسلّم.</p></div></li>
     <li><b>٤</b><div><h3>تابع نفسك</h3><p>الدروس اللي خلصتها والأسئلة اللي حليتها بتتجمع في حسابك.</p></div></li>
   </ol>
-</div></section>
 
-
-<section class="section" id="pricing"><div class="wrap">
-  <div class="section-head"><div><h2>الاشتراك</h2><p>سعر واحد، ومفيش باقات ولا مبدّل مدة</p></div></div>
-  <div class="card price">
+  <div class="sec" id="pricing"><div><h2>الاشتراك</h2><p class="sub">سعر واحد، مفيش باقات ولا مبدّل مدة</p></div></div>
+  <div class="card gold price">
     <div class="price-top">
       <b class="price-num">20 <em>جنيه</em></b>
       <span class="pill gold">لكل 30 يوم</span>
@@ -89,39 +85,35 @@
       <li>كل مواد منهج تانية بكالوريا اللي في مسارك</li>
       <li>فيديو شرح لكل درس، بيتعرض جوه المنصة</li>
       <li>أسئلة كل درس واختباراته، وتصحيح فوري</li>
-      <li>تقدّمك محفوظ: آخر درس، آخر فيديو وقفت عنده</li>
+      <li>تقدّمك محفوظ: آخر درس وآخر فيديو وقفت عنده</li>
     </ul>
-    <p class="tiny">الدفع فودافون كاش، والتجديد يدوي — مفيش خصم تلقائي منك. الاشتراك لسه مش مفتوح للدفع من جوه المنصة، ولما يفتح هيبقى من هنا.</p>
+    <p class="tiny muted">الدفع فودافون كاش، والتجديد يدوي — مفيش خصم تلقائي. الدفع من جوه المنصة لسه مش مفتوح.</p>
   </div>
-</div></section>
 
-<section class="section" id="faq"><div class="wrap">
-  <h2 class="h2">أسئلة شائعة</h2>
+  <div class="sec" id="faq"><div><h2>أسئلة شائعة</h2></div></div>
   <div class="faq">
     <details><summary>المنصة لمين بالظبط؟</summary><p>لتانية بكالوريا المصرية بس — المنهج اللي بيدرسه الطالب في تانية بكالوريا، بأربع مساراته. مفيش صفوف تانية ولا مناهج أجنبية.</p></details>
     <details><summary>المحتوى ده رسمي؟</summary><p>المنهج نفسه هو المنهج الرسمي المقرر. الفيديوهات مش من إنتاج المنصة: كل فيديو معروض من قناة صاحبه على يوتيوب، والاسم والقناة ظاهرين تحته، والمنصة مش بتدّعي شراكة مع أي مدرس.</p></details>
     <details><summary>أقدر أستخدم المنصة من غير حساب؟</summary><p>تقدر تتصفح المواد والمنهج كله وتشوف الدروس. الفيديو والأسئلة والتقدم بيحتاجوا حساب عشان يتحفظوا ليك.</p></details>
-    <details><summary>الاشتراك بكام؟</summary><p>الأسعار لسه مش معلنة، ومش هينزل رقم على الصفحة قبل ما يكون حقيقي. لحد ساعتها كل اللي على المنصة متاح من غير دفع.</p></details>
+    <details><summary>الاشتراك بكام؟</summary><p>20 جنيه لكل 30 يوم، والدفع فودافون كاش، والتجديد يدوي. الدفع من جوه المنصة لسه مش مفتوح، ولما يفتح هيبقى من هنا.</p></details>
     <details><summary>بياناتي بتتحفظ فين؟</summary><p>الحساب والتقدم بيتحفظوا في قاعدة بيانات المنصة. مفيش بيانات بيع ولا مشاركة مع طرف تالت.</p></details>
   </div>
-</div></section>
 
-<section class="section" id="install"><div class="wrap">
+  <div class="sec" id="install"><h2>خلّيها على شاشتك</h2></div>
   <div class="card install">
     <div>
-      <h3>خلّيها على شاشتك</h3>
-      <p class="tiny">المنصة بتشتغل من المتصفح، وتقدر تضيفها لشاشة الموبايل وتفتحها زي أي تطبيق.</p>
+      <p class="small" style="color:var(--text-bright);font-weight:700">ثبّت المنصة على شاشة الموبايل</p>
+      <p class="tiny muted">بتفتح زي أي تطبيق، وبتشتغل من غير نت في الصفحات اللي فتحتها.</p>
     </div>
-    <a class="btn gold" href="login.html?mode=signup">إنشاء حساب</a>
+    <button class="btn" type="button" id="install-btn" hidden>تثبيت</button>
+    <a class="btn" href="login.html?mode=signup" id="install-signup">إنشاء حساب</a>
   </div>
-</div></section>
 
+  <footer class="foot">
+    <span>ستادي ميشن · منهج تانية بكالوريا المصرية</span>
+    <span id="built"></span>
+  </footer>
 </main>
-
-<div class="wrap"><footer class="foot">
-  <span>ستادي ميشن · منهج تانية بكالوريا المصرية</span>
-  <span id="built"></span>
-</footer></div>
 
 <script src="app.js"></script>
 <script src="home.js"></script>

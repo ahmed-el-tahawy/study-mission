@@ -8,11 +8,15 @@
 
   if (!SM.signedIn()) {
     var pills = document.querySelector('.dash-pills');
-    if (pills) pills.hidden = true;
+    if (pills) pills.style.display = 'none';
+    var gn = document.getElementById('greet-name');
+    if (gn) gn.textContent = 'لوحتي';
+    var gt = document.getElementById('greet-time');
+    if (gt) gt.textContent = 'مهمتك الدراسية';
     gate('<div class="card" style="padding:16px;margin-bottom:14px">' +
       '<b>لوحتك محتاجة حساب</b>' +
       '<p class="tiny" style="margin-top:6px">المهام والنقاط والسلسلة بتتحفظ في حسابك.</p>' +
-      '<a class="btn gold block" style="margin-top:12px" href="login.html?next=' +
+      '<a class="btn block" style="margin-top:12px" href="login.html?next=' +
       encodeURIComponent(location.pathname) + '">ادخل على حسابك</a></div>');
     document.getElementById('today-card').innerHTML = '';
     return;
@@ -106,7 +110,11 @@
       }).then(function () {
         SM.toast(on ? 'رجعت المهمة لليوم' : 'تمام، اتسجلت +20 نقطة');
         setTimeout(function () { location.reload(); }, 700);
-      }).catch(function () { b.disabled = false; SM.toast('مقدرناش نحفظ، جرّب تاني'); });
+      }).catch(function (err) {
+        b.disabled = false;
+        try { console.warn('task done failed', err); } catch (e) {}
+        SM.toast('المهمة دي مربوطة باختبار — لازم تنجح فيه (60%) عشان تتقفل', 4200);
+      });
     });
   });
 
@@ -127,6 +135,11 @@
   /* ---------- لوحة الصدارة ---------- */
   SMDB.rpc('leaderboard').then(function (rows) {
     var list = (rows || []).slice(0, 10);
+    var mineRow = (rows || []).filter(function (r) { return r.me; })[0];
+    if (mineRow && typeof mineRow.points === 'number') {
+      var pill = document.getElementById('pill-points');
+      if (pill) pill.textContent = N(mineRow.points) + ' نقطة';
+    }
     if (!list.length) {
       document.getElementById('board-card').innerHTML =
         '<div class="card" style="padding:16px"><b>لوحة الصدارة</b>' +
