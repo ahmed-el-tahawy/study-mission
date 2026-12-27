@@ -2,8 +2,8 @@
    التغيير الأساسي: كل JSON (catalog, بحث, بيانات الدروس) بقى الشبكة الأول،
    فالبحث والكتالوج مبيقدموش نسخة قديمة. HTML الشبكة الأول برضه.
    CSS/JS/الخطوط: بنعرض المحفوظ فورًا وبنحدّثه في الخلفية (سريع على ١.٣KB/s). */
-var V = 'sm-v2';
-var SHELL = ['app.css', 'app.js', 'offline.html'];
+var V = 'sm-v3';
+var SHELL = ['app.css', 'app.js', 'offline'];   /* 'offline' مش 'offline.html' — Pages بيعمل 308 للنسخة النضيفة، والرد المُحوَّل مينفعش يترجّع لملاحة */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -29,7 +29,7 @@ self.addEventListener('fetch', function (e) {
   if (isDoc || isJson) {
     e.respondWith(fetch(req).then(function (r) { return put(req, r); }).catch(function () {
       return caches.match(req).then(function (hit) {
-        return hit || (isDoc ? caches.match('offline.html') : new Response('{"error":"offline"}', { status: 503, headers: { 'Content-Type': 'application/json' } }));
+        return hit || (isDoc ? caches.match('offline') : new Response('{"error":"offline"}', { status: 503, headers: { 'Content-Type': 'application/json' } }));
       });
     }));
     return;
