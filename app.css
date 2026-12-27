@@ -387,6 +387,17 @@ html[data-mode="light"] .pill.purple,html[data-mode="light"] .pill.neutral{color
   .subj-cta{max-width:660px}
 }
 @media(min-width:760px){.subj-head,.subj-tabs{padding-inline:calc((100% - 660px)/2 + 12px)}}
+
+/* ---- أهداف اللمس: ٤٨px مساحة ضغط على الأقل (أحمد، ٢٨ ديسمبر ٢٠٢٦) ---- */
+.icon-btn,.subj-back{width:44px;height:44px}
+.avatar{width:40px;height:40px}
+.btn.sm{min-height:40px}
+.cap,.tabs button,.tabs a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.caps,.tabs{padding-block:2px}
+.drawer-links a{min-height:48px;display:flex;align-items:center}
+.icon-btn,.subj-back,.avatar,.btn,.cap,.tabs button,.tabs a{position:relative}
+.icon-btn::after,.subj-back::after,.avatar::after,.btn.sm::after,.cap::after,.tabs button::after,.tabs a::after{
+  content:"";position:absolute;inset:-4px;border-radius:14px}
 /* ==========================================================================
    STUDY MISSION — كومبوننتس الصفحات
    نفس لغة الموقع القديم: كروت وصناديق صفوف بنفس الكثافة.
