@@ -391,7 +391,7 @@ html[data-mode="light"] .pill.purple,html[data-mode="light"] .pill.neutral{color
 /* ---- أهداف اللمس: ٤٨px مساحة ضغط على الأقل (أحمد، ٢٨ ديسمبر ٢٠٢٦) ---- */
 .icon-btn,.subj-back{width:44px;height:44px}
 .avatar{width:42px;height:42px}
-.btn.sm{min-height:44px}
+.btn.sm{min-height:44px;min-width:48px}
 .cap,.tabs button,.tabs a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .caps,.tabs{padding-block:2px}
 .brand{min-height:48px;justify-content:center}
