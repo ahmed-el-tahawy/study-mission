@@ -73,11 +73,11 @@
     }
     var byLesson = {};
     out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
-    return '<div class="vlist">' + videos.map(function (v) {
+    return '<div class="xlist">' + videos.map(function (v) {
       var mins = v.duration_s ? Math.round(v.duration_s / 60) : 0;
-      return '<a class="vrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(v.lesson_id) + '">' +
-        '<span class="vthumb" aria-hidden="true">' + SM.icon('play') + '</span>' +
-        '<span class="vmain"><b>' + E(byLesson[v.lesson_id] || v.title_ar || 'درس') + '</b>' +
+      return '<a class="xrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(v.lesson_id) + '">' +
+        '<span class="xthumb" aria-hidden="true">' + SM.icon('play') + '</span>' +
+        '<span class="xmain"><b>' + E(byLesson[v.lesson_id] || v.title_ar || 'درس') + '</b>' +
           '<span class="tiny">' + E(v.title_ar || '') + (mins ? ' · ' + N(mins) + ' دقيقة' : '') + '</span></span>' +
       '</a>';
     }).join('') + '</div>';
@@ -107,10 +107,10 @@
         }
         var byLesson = {};
         out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
-        host.innerHTML = '<div class="vlist">' + rows.map(function (q) {
-          return '<a class="vrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(q.lesson_id || '') + '#quiz">' +
-            '<span class="vthumb quiz" aria-hidden="true">' + SM.icon('quiz') + '</span>' +
-            '<span class="vmain"><b>' + E(q.title || 'اختبار') + '</b>' +
+        host.innerHTML = '<div class="xlist">' + rows.map(function (q) {
+          return '<a class="xrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(q.lesson_id || '') + '#quiz">' +
+            '<span class="xthumb quiz" aria-hidden="true">' + SM.icon('quiz') + '</span>' +
+            '<span class="xmain"><b>' + E(q.title || 'اختبار') + '</b>' +
             '<span class="tiny">' + E(byLesson[q.lesson_id] || '') + '</span></span></a>';
         }).join('') + '</div>';
       })
