@@ -90,6 +90,7 @@
             '<div><b>' + N(streak) + '</b><span>يوم متواصل</span></div>' +
           '</div>' +
         '</div>';
+      renderDuel(cat);
     });
 
     /* ضغطة على مهمة */
@@ -146,6 +147,48 @@
       '<div class="card" style="padding:16px"><b>لوحة الصدارة</b>' +
       '<p class="tiny" style="margin-top:6px">مقدرناش نحمّلها دلوقتي.</p></div>';
   });
+
+
+  /* ---------- المنافسة: تحدي طالب ضد طالب ---------- */
+  function renderDuel(cat) {
+    try {
+      var host = document.getElementById('board-card');
+      if (!host || document.getElementById('duel-card')) return;
+      var sec = document.createElement('section');
+      sec.id = 'duel-card';
+      host.parentNode.insertBefore(sec, host);
+      var picker = '<select class="input" id="duel-subject" style="margin-top:12px">' +
+        cat.subjects.map(function (s) { return '<option value="' + E(s.id) + '">' + E(s.name) + '</option>'; }).join('') +
+        '</select><button class="btn gold block" id="duel-start" type="button" data-loading="بنجهّز…" data-done="جاهز">ابدأ تحدّي</button>' +
+        '<p class="tiny" id="duel-note" style="margin-top:8px"></p>';
+      sec.innerHTML = '<div class="card" style="padding:16px"><b>تحدّي طالب ضد طالب</b>' +
+        '<p class="tiny" style="margin-top:6px">اختار مادة، والمنصة تجهّز 8 أسئلة وتطلع كود تحدّي تبعته لصاحبك. اللي يجيب درجة أعلى ياخد النقاط.</p>' + picker + '</div>';
+      var b = document.getElementById('duel-start');
+      if (b) b.addEventListener('click', function () {
+        var sid = document.getElementById('duel-subject').value;
+        SM.btnState(b, 'loading');
+        SMDB.rpc('create_duel', { p_subject: sid }).then(function (r) {
+          SM.btnState(b, 'done');
+          document.getElementById('duel-note').textContent = 'الكود: ' + ((r && r.code) || '') + ' — ابعته لصاحبك.';
+        }).catch(function (err) {
+          SM.btnState(b, 'idle');
+          document.getElementById('duel-note').textContent =
+            /no_questions/.test((err && err.message) || '') ? 'المادة دي ملهاش أسئلة كافية للتحدي.' : 'مقدرناش نبدأ التحدي دلوقتي.';
+        });
+      });
+      SMDB.rpc('my_duels').then(function (list) {
+        var open = (list || []).filter(function (d) { return d.status === 'open' || d.status === 'active'; })[0];
+        if (!open) return;
+        sec.innerHTML = '<div class="card" style="padding:16px">' +
+          '<div class="row-between"><b>تحدّي شغال</b><span class="pill gold">' + E(open.code || '') + '</span></div>' +
+          '<p class="tiny" style="margin-top:8px">' + E(open.subject || '') + ' · ' + E(open.quiz || '') + '</p>' +
+          '<div class="duel-scores">' +
+            '<div><b>' + N(open.my_score || 0) + '</b><span>إنت</span></div>' +
+            '<div class="duel-vs">ضد</div>' +
+            '<div><b>' + N(open.their_score || 0) + '</b><span>الخصم</span></div></div></div>';
+      }).catch(function () {});
+    } catch (e) {}
+  }
 
   document.getElementById('built').textContent = '';
 })();

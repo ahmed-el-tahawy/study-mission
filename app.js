@@ -245,7 +245,8 @@
     { id: 'favorites', label: 'المفضلة',     href: 'favorites.html',     icon: 'star',  soon: 1 },
     { id: 'schedule',  label: 'الجدول',      href: 'schedule.html',      icon: 'cal',   soon: 1 },
     { id: 'tasks',     label: 'المهام',      href: 'dashboard.html',     icon: 'check', tab: 1 },
-    { id: 'progress',  label: 'تقدمي',       href: 'progress.html',      icon: 'chart', soon: 1, tab: 1 },
+    { id: 'account',   label: 'حسابي',       href: 'account.html',       icon: 'user',  tab: 1 },
+    { id: 'progress',  label: 'تقدمي',       href: 'progress.html',      icon: 'chart', soon: 1 },
     { id: 'alerts',    label: 'الإشعارات',   href: 'notifications.html', icon: 'bell',  soon: 1 }
   ];
 

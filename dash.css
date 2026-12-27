@@ -28,3 +28,14 @@
 .board-rank.bronze{background:linear-gradient(140deg,#E0B08A,#B07B4E);color:#2A1608}
 .board-name{flex:1;font-size:13px;color:var(--text)}
 .board-pts{font-size:12.5px;font-weight:700;color:var(--gold)}
+.duel-scores{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;
+  padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:center}
+.duel-scores div{flex:1}
+.duel-scores b{display:block;font-size:22px;font-weight:800;color:var(--text-bright)}
+.duel-scores span{font-size:11px;color:var(--muted-2)}
+.duel-vs{flex:0 0 auto;font-size:11px;color:var(--gold)}
+.acc-avatar{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto;
+  background:linear-gradient(140deg,#F7E3B4,#C9A86A);color:#2A1B06;font-size:26px;font-weight:800}
+.acc-links{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.acc-links a{min-height:44px;display:flex;align-items:center;font-size:13.5px;color:var(--text);border-bottom:1px solid var(--line-2)}
+.acc-links a:last-child{border-bottom:0}
