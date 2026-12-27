@@ -41,8 +41,8 @@
       '<a href="subject.html?k=' + encodeURIComponent(key) + '">' + E(s.name) + '</a><span>›</span>' +
       '<span>' + N(at + 1) + ' من ' + N(flat.length) + '</span>';
 
-    var meta = [E(here.unit)];
-    if (les.p) meta.push(E(les.p));
+    var meta = [E(here.unit), N(at + 1) + ' من ' + N(flat.length)];
+    if (les.p) String(les.p).split('—').forEach(function (part) { var t = part.trim(); if (t) meta.push(E(t)); });
     if (les.m) meta.push(N(les.m) + ' دقيقة');
     if (les.q) meta.push(N(les.q) + ' سؤال اختيار');
     if (les.e) meta.push(N(les.e) + ' مقالي');

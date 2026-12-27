@@ -42,7 +42,7 @@
       var rows = u.lessons.map(function (l) {
         n++;
         var meta = [];
-        if (l.p) meta.push(E(l.p));
+        if (l.p) String(l.p).split('—').forEach(function (part) { var t = part.trim(); if (t) meta.push(E(t)); });
         if (l.m) meta.push(N(l.m) + ' دقيقة');
         if (l.q) meta.push(N(l.q) + ' سؤال');
         if (l.e) meta.push(N(l.e) + ' مقالي');
