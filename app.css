@@ -398,6 +398,7 @@ html[data-mode="light"] .pill.purple,html[data-mode="light"] .pill.neutral{color
 .seg button{min-height:44px;position:relative}
 .seg button::after{content:"";position:absolute;inset:-4px;border-radius:14px}
 .text-link{padding-block:12px;min-height:48px}
+.lesson-row{min-height:48px}
 .drawer-links a{min-height:48px;display:flex;align-items:center}
 .icon-btn,.subj-back,.avatar,.btn,.cap,.tabs button,.tabs a{position:relative}
 .icon-btn::after,.subj-back::after,.avatar::after,.btn.sm::after,.cap::after,.tabs button::after,.tabs a::after{
