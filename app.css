@@ -874,7 +874,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 }
 
 /* ---- فاصل واضح بين عناصر الميتا ---- */
-.subj-meta span + span::before{content:"";display:inline-block;width:1px;height:9px;margin-inline-end:7px;vertical-align:middle;background:rgba(232,237,245,.30)}
+.subj-meta span + span::before,
+.lesson-row .lesson-meta span + span::before{content:"";display:inline-block;width:1px;height:9px;margin-inline-end:7px;vertical-align:middle;background:rgba(232,237,245,.30)}
 
 /* ==========================================================================
    إصلاحات الموبايل — المسافات الميتة والسطر اليتيم وصف الدرس المكسور

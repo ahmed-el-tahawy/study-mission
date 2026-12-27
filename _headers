@@ -5,16 +5,19 @@
   Referrer-Policy: strict-origin-when-cross-origin
 
 /app.css
-  Cache-Control: public, max-age=3600, must-revalidate
+  Cache-Control: no-cache
 
 /app.js
-  Cache-Control: public, max-age=3600, must-revalidate
+  Cache-Control: no-cache
+
+/*.js
+  Cache-Control: no-cache
 
 /catalog.json
-  Cache-Control: public, max-age=1800
+  Cache-Control: public, max-age=600, must-revalidate
 
 /o-*.json
-  Cache-Control: public, max-age=1800
+  Cache-Control: public, max-age=600, must-revalidate
 
 /*.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache
