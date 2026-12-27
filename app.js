@@ -303,6 +303,80 @@
     try { return !!(window.SMDB && window.SMDB.me()); } catch (e) { return false; }
   }
 
+
+  /* ---- الواجهات العامة: هيدر رفيع + دراور ٨٠٪ + وضع ليلي ---- */
+  function applyMode(mode) {
+    if (mode === 'light') document.documentElement.setAttribute('data-mode', 'light');
+    else document.documentElement.removeAttribute('data-mode');
+    try { localStorage.setItem('sm-mode', mode); } catch (e) {}
+    var st = document.getElementById('mode-state');
+    var bt = document.getElementById('mode-toggle');
+    if (st) st.textContent = mode === 'light' ? 'مقفول' : 'مفعّل';
+    if (bt) bt.setAttribute('aria-pressed', mode === 'light' ? 'false' : 'true');
+  }
+
+  function mountPublic() {
+    var host = document.getElementById('pubhead');
+    if (!host) return;
+    var page = currentPage();
+    function link(id, label, href) {
+      return '<a href="' + href + '"' + (id === page ? ' aria-current="page"' : '') + '>' + label + '</a>';
+    }
+    host.innerHTML =
+      '<header class="site-head">' +
+        '<a class="brand" href="index.html"><b>STUDY <span>MISSION</span></b><small>مهمتك الدراسية</small></a>' +
+        '<button class="icon-btn" id="menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="drawer">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
+      '</header>' +
+      '<div class="scrim" id="scrim" hidden></div>' +
+      '<aside class="drawer" id="drawer" aria-hidden="true" aria-label="القائمة">' +
+        '<div class="drawer-top"><b>STUDY <span>MISSION</span></b>' +
+          '<button class="icon-btn" id="drawer-close" type="button" aria-label="اقفل القائمة">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+        '<nav class="drawer-links">' +
+          link('home', 'الرئيسية', 'index.html') +
+          link('subjects', 'المواد والمنهج', 'subjects.html') +
+          '<a href="index.html#features">المميزات</a>' +
+          '<a href="index.html#how">إزاي بتمشي</a>' +
+          '<a href="index.html#faq">أسئلة شائعة</a>' +
+        '</nav>' +
+        '<div class="drawer-foot">' +
+          '<a class="btn block" href="login.html?mode=signup">إنشاء حساب</a>' +
+          '<a class="btn secondary block" href="login.html">تسجيل الدخول</a>' +
+          '<button class="mode-toggle" id="mode-toggle" type="button" aria-pressed="true">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>' +
+            '<span>الوضع الليلي</span><em id="mode-state">مفعّل</em></button>' +
+        '</div>' +
+      '</aside>';
+
+    var drawer = document.getElementById('drawer');
+    var scrim = document.getElementById('scrim');
+    var btn = document.getElementById('menu-btn');
+    var close = document.getElementById('drawer-close');
+    function open(o) {
+      drawer.classList.toggle('open', o);
+      drawer.setAttribute('aria-hidden', o ? 'false' : 'true');
+      if (scrim) scrim.hidden = !o;
+      if (btn) btn.setAttribute('aria-expanded', o ? 'true' : 'false');
+      document.body.classList.toggle('no-scroll', o);
+      if (o && close) close.focus();
+    }
+    if (btn) btn.addEventListener('click', function () { open(true); });
+    if (close) close.addEventListener('click', function () { open(false); });
+    if (scrim) scrim.addEventListener('click', function () { open(false); });
+    drawer.addEventListener('click', function (e) { if (e.target.closest('a')) open(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) open(false);
+    });
+    var mt = document.getElementById('mode-toggle');
+    if (mt) mt.addEventListener('click', function () {
+      applyMode(document.documentElement.getAttribute('data-mode') === 'light' ? 'dark' : 'light');
+    });
+    var saved = 'dark';
+    try { saved = localStorage.getItem('sm-mode') || 'dark'; } catch (e) {}
+    applyMode(saved);
+  }
+
   function mountNav() {
     var host = document.getElementById('nav');
     if (!host) return;
@@ -335,6 +409,7 @@
   }
 
   function mountTabbar() {
+    if (document.body.classList.contains('landing') || document.getElementById('pubhead')) return;
     if (!document.getElementById('tabbar-host')) {
       var d = document.createElement('div');
       d.id = 'tabbar-host';
@@ -454,7 +529,12 @@
     }, { passive: true });
   }
 
-  function init() { mountNav(); mountTabbar(); wireButtons(); registerSW(); }
+  function init() {
+    if (document.getElementById('pubhead')) mountPublic();
+    else mountNav();
+    mountTabbar();
+    wireButtons(); registerSW();
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

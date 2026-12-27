@@ -1,4 +1,4 @@
-/* المواد — نفس بيانات الرئيسية، مع فلتر وبحث */
+/* المواد — تصفّح من غير حساب: كبسولات المسارات + شبكة كروت ملوّنة */
 (function () {
   'use strict';
   var N = SM.num, E = SM.esc;
@@ -6,48 +6,56 @@
   var filter = 'all';
   var query = '';
 
+  function hue(s) { return s.hue || '#C9A86A'; }
+
   function card(s) {
     var label = s.kind === 'shared' ? 'مشتركة' : s.kind === 'language' ? 'لغة' : (s.trackName || 'تخصص');
-    return '<a class="card hoverable subj-card" href="subject.html?k=' + encodeURIComponent(s.k) + '">' +
-      '<div class="subj-top"><b>' + E(s.name) + '</b><span class="pill neutral">' + E(label) + '</span></div>' +
-      '<div class="subj-meta"><span>' + N(s.lessons) + ' درس</span><span>' + N(s.units) + ' وحدة</span>' +
-      '<span>' + N(s.quiz + s.essay) + ' سؤال</span></div>' +
-      '<span class="subj-cta">افتح المادة' + SM.icon('next') + '</span>' +
+    return '<a class="card hoverable scard" href="subject.html?k=' + encodeURIComponent(s.k) + '" style="--hue:' + E(hue(s)) + '">' +
+      '<span class="scard-ico" aria-hidden="true">' + E(s.short ? s.short.charAt(0) : s.name.charAt(0)) + '</span>' +
+      '<b>' + E(s.name) + '</b>' +
+      '<span class="scard-kind">' + E(label) + '</span>' +
+      '<span class="scard-meta">' + N(s.lessons) + ' درس · ' + N(s.quiz) + ' اختبار</span>' +
     '</a>';
   }
 
   function group(title, sub, items) {
     if (!items.length) return '';
     return '<div class="grp"><div class="grp-head"><h2>' + E(title) + '</h2><span>' + E(sub) + '</span></div>' +
-      '<div class="grid c3">' + items.map(card).join('') + '</div></div>';
+      '<div class="sgrid">' + items.map(card).join('') + '</div></div>';
+  }
+
+  function match(s) {
+    if (query && s.name.indexOf(query) === -1 && s.short.indexOf(query) === -1) return false;
+    if (filter === 'all') return true;
+    if (filter === 'shared') return s.kind === 'shared';
+    if (filter === 'language') return s.kind === 'language';
+    return s.kind === 'specialty' && s.track === filter;
   }
 
   function render() {
-    var subs = cat.subjects.filter(function (s) {
-      if (filter !== 'all' && s.kind !== filter) return false;
-      if (query && s.name.indexOf(query) === -1 && s.short.indexOf(query) === -1) return false;
-      return true;
-    });
+    var subs = cat.subjects.filter(match);
     var host = document.getElementById('groups');
     if (!subs.length) {
       host.innerHTML = '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
         '<b>مفيش مادة بالاسم ده</b><p>جرّب كلمة تانية أو ارجع للكل.</p></div>';
       return;
     }
-    host.innerHTML =
-      group('مواد كل الطلاب', 'بتدرسها في أي مسار', subs.filter(function (s) { return s.kind === 'shared'; })) +
-      group('مواد التخصص', 'حسب مسارك', subs.filter(function (s) { return s.kind === 'specialty'; })) +
-      group('اللغة التانية', 'بتختار واحدة', subs.filter(function (s) { return s.kind === 'language'; }));
+    host.innerHTML = filter === 'all'
+      ? group('مواد كل الطلاب', 'بتدرسها في أي مسار', subs.filter(function (s) { return s.kind === 'shared'; })) +
+        group('مواد التخصص', 'بتتحدد حسب مسارك', subs.filter(function (s) { return s.kind === 'specialty'; })) +
+        group('اللغة التانية', 'بتختار واحدة', subs.filter(function (s) { return s.kind === 'language'; }))
+      : '<div class="sgrid">' + subs.map(card).join('') + '</div>';
   }
 
-  document.getElementById('filters').addEventListener('click', function (e) {
+  document.getElementById('caps').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-f]');
     if (!b) return;
     filter = b.getAttribute('data-f');
     Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
       var on = x === b;
       x.classList.toggle('active', on);
-      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && x.scrollIntoView) { try { x.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (err) {} }
     });
     render();
   });
@@ -60,12 +68,17 @@
   SMDB.catalog().then(function (c) {
     cat = c;
     document.getElementById('head-sub').textContent =
-      N(c.totals.subjects) + ' مادة · ' + N(c.totals.lessons) + ' درس · ' + N(c.totals.questions) + ' سؤال';
+      N(c.totals.subjects) + ' مادة · ' + N(c.totals.lessons) + ' درس · ' + N(c.totals.quizzes) + ' اختبار';
     document.getElementById('built').textContent = 'المحتوى محدّث ' + SM.date(c.built);
+    if (!SM.signedIn()) {
+      var n = document.getElementById('guest-note');
+      n.hidden = false;
+      document.getElementById('guest-cta').setAttribute('href', 'login.html?mode=signup&next=' + encodeURIComponent(location.pathname + location.search));
+    }
     render();
   }).catch(function () {
     document.getElementById('groups').innerHTML =
-      '<div class="state error"><span class="ico">' + SM.icon('error') + '</span><b>مقدرناش نحمّل المواد</b>' +
-      '<p>النت فصل. جرّب تحدّث الصفحة.</p></div>';
+      '<div class="state error"><span class="ico">' + SM.icon('error') + '</span>' +
+      '<b>مقدرناش نحمّل المواد</b><p>النت فصل. جرّب تحدّث الصفحة.</p></div>';
   });
 })();
