@@ -874,7 +874,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 }
 
 /* ---- فاصل واضح بين عناصر الميتا ---- */
-.lesson-meta span + span::before{content:"·";margin-inline-end:7px;opacity:.55}
+.subj-meta span + span::before{content:"";display:inline-block;width:1px;height:9px;margin-inline-end:7px;vertical-align:middle;background:rgba(232,237,245,.30)}
 
 /* ==========================================================================
    إصلاحات الموبايل — المسافات الميتة والسطر اليتيم وصف الدرس المكسور
@@ -908,5 +908,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   #steps{gap:8px}
 }
 
-/* نفس الفاصل في ميتا الكروت */
-.subj-meta span + span::before{content:"·";margin-inline-end:7px;opacity:.55}
+
+/* الميتا على الموبايل: ثلاث حقائق بس، والباقي يستنى شاشة أوسع.
+   الفاصل خط رفيع، مش نقطة — النقطة بتتقري صفر. */
+.lesson-meta > span{display:inline-flex;align-items:center;flex-wrap:wrap}
+.lesson-meta .msep{display:inline-block;width:1px;height:9px;background:rgba(232,237,245,.30);
+  margin-inline:7px;vertical-align:middle}
+@media(max-width:640px){ .lesson-meta .meta-full{display:none} }
+@media(min-width:641px){ .lesson-meta .meta-sm{display:none} }

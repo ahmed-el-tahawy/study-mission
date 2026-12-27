@@ -41,16 +41,27 @@
       '<a href="subject.html?k=' + encodeURIComponent(key) + '">' + E(s.name) + '</a><span>›</span>' +
       '<span>' + N(at + 1) + ' من ' + N(flat.length) + '</span>';
 
-    var meta = [E(here.unit), N(at + 1) + ' من ' + N(flat.length)];
-    if (les.p) String(les.p).split('—').forEach(function (part) { var t = part.trim(); if (t) meta.push(E(t)); });
-    if (les.m) meta.push(N(les.m) + ' دقيقة');
-    if (les.q) meta.push(N(les.q) + ' سؤال اختيار');
-    if (les.e) meta.push(N(les.e) + ' مقالي');
+    /* على الموبايل: الصفحة والمدة وعدد الأسئلة. الباقي للشاشات الأوسع. */
+    var parts = les.p ? String(les.p).split('—').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+    var full = [E(here.unit), N(at + 1) + ' من ' + N(flat.length)];
+    parts.forEach(function (t) { full.push(E(t)); });
+    var phone = [];
+    if (parts.length) phone.push(E(parts[0]));
+    if (les.m) { full.push(N(les.m) + ' دقيقة'); phone.push(N(les.m) + ' دقيقة'); }
+    if (les.q) full.push(N(les.q) + ' سؤال اختيار');
+    if (les.e) full.push(N(les.e) + ' مقالي');
+    var total = (les.q || 0) + (les.e || 0);
+    if (total) phone.push(N(total) + ' سؤال');
+    function line(items) {
+      return items.map(function (t, i) { return (i ? '<i class="msep"></i>' : '') + '<span>' + t + '</span>'; }).join('');
+    }
+    var meta = '<span class="meta-full">' + line(full) + '</span>' +
+               '<span class="meta-sm">' + line(phone) + '</span>';
 
     document.getElementById('head').innerHTML =
       '<a class="back" href="subject.html?k=' + encodeURIComponent(key) + '">' + SM.icon('back') + '<span>' + E(s.name) + '</span></a>' +
       '<h1>' + E(les.t) + '</h1>' +
-      '<p>' + meta.join(' · ') + '</p>';
+      '<p class="lesson-meta">' + meta + '</p>';
 
     document.getElementById('steps').innerHTML =
       (prev
