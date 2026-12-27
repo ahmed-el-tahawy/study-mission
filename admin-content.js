@@ -175,8 +175,9 @@
       note('<b>قراءة بس.</b> ' + esc(S.why), 'error');
     }
     if (!SIGNED) note('سجّل دخولك من <a href="login.html?next=admin-content.html">صفحة الدخول</a> عشان أزرار التعديل تتفتح.');
+    $('panel').hidden = false;
     render();
-  }).catch(function (e) {
+  }).then(function(){ $('panel').hidden = false; }).catch(function (e) {
     $('gate').innerHTML = '<div class="lock"><b>مش قادر أقرأ المنهج</b><p>' + esc(e && e.message ? e.message : e) + '</p></div>';
   });
 })();
