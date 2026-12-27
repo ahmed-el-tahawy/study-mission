@@ -1,20 +1,33 @@
 {
-  "name": "STUDY MISSION — ستادي ميشن",
-  "short_name": "STUDY MISSION",
-  "description": "منصة تنظيم المذاكرة لطلاب تانية بكالوريا: خطة يومية، مهام، اختبارات، ونقاط.",
+  "name": "ستادي ميشن — منهج تانية بكالوريا",
+  "short_name": "ستادي",
+  "description": "كل منهج تانية بكالوريا المصرية مرتّب درس ورا درس، مع أسئلة لكل درس.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html",
-  "scope": "./",
-  "id": "./",
+  "start_url": "/index.html",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0714",
-  "theme_color": "#0b0714",
-  "categories": ["education", "productivity"],
+  "background_color": "#0C0507",
+  "theme_color": "#0C0507",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
