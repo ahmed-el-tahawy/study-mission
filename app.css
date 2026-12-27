@@ -1150,3 +1150,10 @@ html[data-theme="navy"]{
   --line:rgba(232,237,245,.10); --line-2:rgba(232,237,245,.06);
 }
 html[data-theme="navy"] body{background:var(--bg)}
+
+/* الشريط العلوي جزء من الصفحة، مش شريط أزرق فوقها */
+.nav{background:linear-gradient(180deg, rgba(12,5,7,.96), rgba(12,5,7,.80));
+  backdrop-filter:blur(10px)}
+.nav::after{background:linear-gradient(90deg, transparent, rgba(165,43,57,.35), transparent)}
+.nav-links a[aria-current="page"]{color:var(--text)}
+.tabbar{background:rgba(12,5,7,.97);border-top:1px solid rgba(165,43,57,.22)}
