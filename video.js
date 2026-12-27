@@ -16,7 +16,7 @@
   function secs(s) {
     s = Math.max(0, Math.round(s || 0));
     var m = Math.floor(s / 60), r = s % 60;
-    return N(m) + ':' + (r < 10 ? '٠' : '') + N(r);
+    return N(m) + ':' + (r < 10 ? '0' : '') + N(r);
   }
   function pct(a, b) { return b ? Math.min(100, Math.round(a / b * 100)) : 0; }
 

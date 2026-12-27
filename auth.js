@@ -17,10 +17,10 @@
 
   function arabicError(m) {
     m = String(m || '');
-    if (/bad_phone/.test(m)) return 'رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.';
+    if (/bad_phone/.test(m)) return 'رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.';
     if (/Invalid login credentials|invalid_grant|invalid.*password/i.test(m)) return 'الرقم أو كلمة السر مش مظبوطة.';
     if (/User already registered|already been registered|duplicate key|already exists|23505/i.test(m)) return 'الرقم ده مسجل قبل كده. سجّل دخول.';
-    if (/at least 6|Password should be|weak_password/i.test(m)) return 'كلمة السر قصيرة. لازم ٦ حروف على الأقل.';
+    if (/at least 6|Password should be|weak_password/i.test(m)) return 'كلمة السر قصيرة. لازم 6 حروف على الأقل.';
     if (/rate limit|too many|over_email_send_rate/i.test(m)) return 'محاولات كتير. استنى دقيقة وجرّب تاني.';
     if (/bad_specialty/.test(m)) return 'مادة التخصص مش من المسار اللي اخترته.';
     if (/bad_language/.test(m)) return 'اللغة مش مربوطة بالمسار ده.';
@@ -49,7 +49,7 @@
     e.preventDefault();
     var phone = document.getElementById('in-phone').value;
     var pass = document.getElementById('in-pass').value;
-    if (!SMDB.validPhone(phone)) { say('رقم الموبايل لازم ١١ رقم ويبدأ بـ 01.'); return; }
+    if (!SMDB.validPhone(phone)) { say('رقم الموبايل لازم 11 رقم ويبدأ بـ 01.'); return; }
     if (!pass) { say('اكتب كلمة السر.'); return; }
     var go = document.getElementById('in-go');
     SM.btnState(go, 'loading');
@@ -117,8 +117,8 @@
 
     if (!cat) { say('البيانات لسه بتتحمّل. استنى لحظة.'); return; }
     if (name.length < 2) { say('اكتب اسمك.'); return; }
-    if (!SMDB.validPhone(phone)) { say('رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'); return; }
-    if (pass.length < 6) { say('كلمة السر قصيرة. لازم ٦ حروف على الأقل.'); return; }
+    if (!SMDB.validPhone(phone)) { say('رقم الموبايل لازم 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'); return; }
+    if (pass.length < 6) { say('كلمة السر قصيرة. لازم 6 حروف على الأقل.'); return; }
     if (pass !== pass2) { say('كلمتين السر مش زي بعض.'); return; }
     if (!spec) { say('اختار مادة التخصص.'); return; }
 

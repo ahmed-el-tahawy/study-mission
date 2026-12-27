@@ -276,14 +276,14 @@
     eye:   '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
   };
 
-  var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
 
   function svg(name, cls) {
     return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[name] || '') + '</svg>';
   }
-  /* ٤٨ instead of 48 — the numbers on the page read like the rest of it */
+  /* الأرقام غربية (0-9) زي ما أحمد طلب — أي رقم بيتعرض كرقم بيعدي من هنا */
   function num(n) {
-    return String(n === null || n === undefined ? '' : n).replace(/\d/g, function (d) { return AR_DIGITS[+d]; });
+    return String(n === null || n === undefined ? '' : n);
   }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
