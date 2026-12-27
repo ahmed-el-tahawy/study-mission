@@ -93,7 +93,12 @@
     timer = setTimeout(function () { render(v); }, 90);
   });
 
+  function stale(d) { return !d || !d.subjects || !d.items || !d.items.length; }
+
   SMDB.fileJSON('search.json', 12).then(function (data) {
+    if (stale(data)) return SMDB.fileJSON('search.json', 12, true);   /* فهرس قديم متخزّن */
+    return data;
+  }).then(function (data) {
     index = data;
     document.getElementById('built').textContent = 'الفهرس محدّث ' + SM.date(data.built);
     if (input.value.trim().length >= 2) render(input.value);

@@ -103,11 +103,11 @@
   function rpc(name, body) { return request('/rest/v1/rpc/' + name, { method: 'POST', body: body || {} }); }
 
   /* ---- static catalog files, cached in the browser ---- */
-  function fileJSON(name, ttlHours) {
+  function fileJSON(name, ttlHours, force) {
     var key = CACHE_PREFIX + name;
     var hit = null;
     try { hit = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { hit = null; }
-    if (hit && (Date.now() - hit.at) < (ttlHours || 12) * 3600000) return Promise.resolve(hit.value);
+    if (!force && hit && (Date.now() - hit.at) < (ttlHours || 12) * 3600000) return Promise.resolve(hit.value);
     return send(name, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
