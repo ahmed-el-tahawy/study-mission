@@ -24,6 +24,26 @@
 
   var uid = SMDB.me().id;
 
+  /* ---------- كارت المراجعة ---------- */
+  (function () {
+    var box = document.getElementById('review-card');
+    if (!box) return;
+    SMDB.rpc('mistake_book', { p_subject: null }).then(function (rows) {
+      var last = {};
+      (rows || []).forEach(function (r) {
+        var t = r.finished_at ? Date.parse(r.finished_at) : 0;
+        if (!last[r.question_id] || t > last[r.question_id]) last[r.question_id] = t;
+      });
+      var n = Object.keys(last).length;
+      if (!n) { box.innerHTML = ''; return; }
+      box.innerHTML = '<a class="card" href="review.html" style="display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:14px;text-decoration:none">' +
+        '<span class="ico" style="flex:0 0 auto">' + SM.icon('check') + '</span>' +
+        '<span style="flex:1;min-width:0"><b style="font-size:14.5px;display:block">عندك ' + N(n) + ' سؤال للمراجعة</b>' +
+        '<span class="tiny muted">اسئلة غلطت فيها ولسه محتاجة مراجعة</span></span>' +
+        '<span class="tiny" style="color:var(--gold)">افتح ›</span></a>';
+    }).catch(function () { box.innerHTML = ''; });
+  })();
+
   /* ---------- الترحيب ---------- */
   SMDB.profile().then(function (p) {
     var name = (p.user && p.user.name) || (p.profile && p.profile.alias) || '';

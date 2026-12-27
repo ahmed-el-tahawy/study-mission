@@ -379,6 +379,8 @@
           link('subjects', 'المواد والمنهج', 'subjects.html') +
           link('search', 'بحث', 'search.html') +
           '<a href="dashboard.html">لوحتي</a>' +
+          '<a href="errors.html">دفتر أخطائي</a>' +
+          '<a href="review.html">المراجعة الذكية</a>' +
           '<a href="index.html#features">المميزات</a>' +
           '<a href="index.html#pricing">الاشتراك</a>' +
           '<a href="index.html#faq">أسئلة شائعة</a>' +
