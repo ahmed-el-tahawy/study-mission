@@ -4,13 +4,20 @@
 html[data-mode="light"] .subj-head{background:rgba(255,255,255,.96)}
 .subj-tabs{position:sticky;top:49px;z-index:29;display:flex;gap:7px;overflow-x:auto;padding:8px 12px;
   background:rgba(var(--bg-rgb,12,5,7),.94);border-bottom:1px solid rgba(var(--wash-rgb),.06);
-  scrollbar-width:none}
+  scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent);
+  mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent)}
 html[data-mode="light"] .subj-tabs{background:rgba(255,255,255,.94)}
 .subj-tabs::-webkit-scrollbar{display:none}
 .subj-body{padding:12px 0 16px}
 .subj-cta{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));z-index:35;
-  padding:9px 12px;background:linear-gradient(180deg,rgba(var(--bg-rgb,12,5,7),0),rgba(var(--bg-rgb,12,5,7),.96) 40%)}
+  padding:9px 12px;max-width:692px;margin-inline:auto;background:linear-gradient(180deg,rgba(var(--bg-rgb,12,5,7),0),rgba(var(--bg-rgb,12,5,7),.96) 40%)}
 html[data-mode="light"] .subj-cta{background:linear-gradient(180deg,rgba(247,243,244,0),rgba(247,243,244,.96) 40%)}
 .subj-cta .btn{width:100%;min-height:46px;border-radius:var(--radius-sm)}
 .les-progress{height:3px;background:rgba(var(--wash-rgb),.08)}
 .les-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cta-3),var(--cta-1));transition:width .35s ease}
+
+@media(min-width:760px){
+  .subj-head,.subj-tabs{padding-inline:calc((100% - 660px)/2 + 12px)}
+  .subj-cta{max-width:660px}
+}
