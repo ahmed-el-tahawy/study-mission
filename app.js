@@ -57,6 +57,18 @@
     }).then(function (s) { save(s); return s; });
   }
 
+  /* كل طلب له مهلة: لو الشبكة علّقت، الصفحة تكمل بحالة خطأ بدل ما تفضل فاضية */
+  function send(url, init) {
+    if (!window.AbortController) return fetch(url, init);
+    var ctrl = new AbortController();
+    var t = setTimeout(function () { ctrl.abort(); }, 12000);
+    var ii = {};
+    for (var k in init) ii[k] = init[k];
+    ii.signal = ctrl.signal;
+    return fetch(url, ii).then(function (r) { clearTimeout(t); return r; },
+      function (e) { clearTimeout(t); throw e; });
+  }
+
   function request(path, opts) {
     opts = opts || {};
     var headers = { apikey: KEY, 'Content-Type': 'application/json' };
@@ -66,7 +78,7 @@
     var init = { method: opts.method || 'GET', headers: headers };
     if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
 
-    return fetch(URL + path, init).then(function (r) {
+    return send(URL + path, init).then(function (r) {
       if (r.status === 401 && session && session.refresh_token && !opts._retried) {
         return refresh().then(function () {
           var again = {}; for (var k2 in opts) again[k2] = opts[k2];
@@ -96,7 +108,7 @@
     var hit = null;
     try { hit = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { hit = null; }
     if (hit && (Date.now() - hit.at) < (ttlHours || 12) * 3600000) return Promise.resolve(hit.value);
-    return fetch(name, { cache: 'no-cache' }).then(function (r) {
+    return send(name, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (value) {
@@ -219,7 +231,7 @@
   }
 
   window.SMDB = {
-    request: request, select: select, rpc: rpc, catalog: catalog, outline: outline,
+    request: request, select: select, rpc: rpc, catalog: catalog, outline: outline, fileJSON: fileJSON,
     signIn: signIn, signUp: signUp, signOut: signOut, me: me, profile: profile,
     lessonQuestions: lessonQuestions,
     validPhone: validPhone, normPhone: normPhone, phoneEmail: phoneEmail
@@ -298,6 +310,14 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
     if (!m) return '';
     return num(Number(m[3])) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + num(m[1]);
+  }
+  /* تطبيع عربي للبحث: من غير تشكيل، وحروف موحّدة */
+  function norm(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
   }
   function currentPage() { return document.body.getAttribute('data-page') || ''; }
 
@@ -565,6 +585,6 @@
   window.SM = {
     nav: NAV, icon: svg, num: num, esc: esc, date: date, signedIn: signedIn,
     pageHead: pageHead, state: state, skeleton: skeleton, toast: toast,
-    btnState: btnState, wireButtons: wireButtons, applyMode: applyMode, toast: toast
+    btnState: btnState, wireButtons: wireButtons, applyMode: applyMode, toast: toast, norm: norm
   };
 })();

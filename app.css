@@ -10,6 +10,7 @@
 :root{
   /* ---- أسطح ---- */
   --bg:#0C0507;
+  --bg-rgb:12,5,7;
   --bg-2:#12070B;
   --card:#160A0F;
   --card-2:#1B0D13;
@@ -58,6 +59,7 @@
 /* ---- الوضع الفاتح: نفس المتغيرات، سطح فاتح ونص غامق ---- */
 html[data-mode="light"]{
   --bg:#F7F3F4;
+  --bg-rgb:255,255,255;
   --bg-2:#FFFFFF;
   --card:#FFFFFF;
   --card-2:#FFFFFF;
@@ -295,8 +297,11 @@ html[data-mode="light"] .pill.purple,html[data-mode="light"] .pill.neutral{color
 .list-row.hoverable:hover{border-color:var(--gold-line)}
 
 /* ---- تبويبات كبسولة ---- */
-.tabs,.caps{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;padding-inline:1px}
+.tabs,.caps{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;padding-inline:1px;
+  -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent);
+  mask-image:linear-gradient(to left,#000 calc(100% - 16px),transparent);scroll-behavior:smooth}
 .tabs::-webkit-scrollbar,.caps::-webkit-scrollbar{display:none}
+.tabs::after,.caps::after{content:"";flex:0 0 12px}
 .tabs button,.tabs a,.cap{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
   background:transparent;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600}
 .tabs button.on,.cap.active,.cap[aria-selected="true"]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-2)}

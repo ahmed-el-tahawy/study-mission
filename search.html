@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0C0507">
+<title>بحث — ستادي ميشن</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%238A2533'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<script>try{if(localStorage.getItem('sm-mode')==='light')document.documentElement.setAttribute('data-mode','light')}catch(e){}</script>
+</head>
+<body data-page="search">
+
+<div class="topbar"><div class="wrap topbar-in">
+  <a class="subj-back" href="index.html" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>
+  <div class="subj-title"><b>بحث</b><small>مادة أو وحدة أو درس</small></div>
+  <button class="icon-btn" type="button" data-mode-btn aria-label="الوضع الليلي" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</div></div>
+
+<main class="wrap screen">
+  <label class="sr-only" for="sq">اكتب اسم مادة أو وحدة أو درس</label>
+  <input class="input search-input" id="sq" type="search" placeholder="اكتب اسم مادة أو وحدة أو درس…"
+         autocomplete="off" enterkeyhint="search">
+
+  <div id="results"><div class="state"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><b>دوّر على أي حاجة في المنهج</b><p>مادة، وحدة، أو درس. النتايج بتظهر وانت بتكتب.</p></div></div>
+
+  <footer class="foot"><span>ستادي ميشن</span><span id="built"></span></footer>
+</main>
+
+<script src="app.js"></script>
+<script src="search.js"></script>
+</body>
+</html>

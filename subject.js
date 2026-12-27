@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   var N = SM.num, E = SM.esc;
-  var key = new URLSearchParams(location.search).get('k') || '';
+  var params = new URLSearchParams(location.search);
+  var key = params.get('k') || '';
+  var wantUnit = params.get('u');
   var cat = null, out = null, subj = null, videos = null;
 
   function fail(msg) {
@@ -151,25 +153,56 @@
         encodeURIComponent(location.pathname + location.search) + '">ادخل</a> عشان الأسئلة وتقدمك يتحفظوا.</span></div>';
     }
 
+    var painted = false;
+    function paint() {
+      if (painted) return;
+      painted = true;
+      document.getElementById('units').innerHTML = planHTML();
+      document.getElementById('videos').innerHTML = videosHTML();
+      document.getElementById('exams').innerHTML = examsHTML();
+      document.getElementById('notes').innerHTML = notesHTML();
+      loadExams();
+      var cta = document.getElementById('subj-cta');
+      var first = document.getElementById('first-lesson');
+      var id = first ? first.getAttribute('data-id') : '';
+      if (id) {
+        document.getElementById('cta-btn').setAttribute('href',
+          'lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(id));
+        document.getElementById('cta-btn').textContent = SM.signedIn() ? 'أكمل من حيث توقفت' : 'ابدأ من أول درس';
+        cta.hidden = false;
+      }
+    }
+    /* المنهج ميتعلّقش على طلب الفيديوهات: ٣.٥ ثانية وبيرسم باللي عنده */
+    setTimeout(paint, 3500);
+    setTimeout(function () {
+      if (wantUnit !== null && wantUnit !== '') {
+        var box = document.querySelectorAll('#units details.unit')[Number(wantUnit)];
+        if (box) {
+          box.open = true;
+          try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
+        }
+      }
+    }, 600);
+    /* فلتر دروس المادة — على الدروس المحمّلة، من غير أي طلب جديد */
+    var lq = document.getElementById('lesson-q');
+    if (lq) lq.addEventListener('input', function () {
+      var v = SM.norm(this.value);
+      var units = document.querySelectorAll('#units details.unit');
+      Array.prototype.forEach.call(units, function (u) {
+        var rows = u.querySelectorAll('.lesson-row');
+        var shown = 0;
+        Array.prototype.forEach.call(rows, function (r) {
+          var hit = !v || SM.norm(r.textContent).indexOf(v) > -1;
+          r.hidden = !hit;
+          if (hit) shown++;
+        });
+        u.hidden = !!v && !shown;
+        if (v) u.open = shown > 0;
+      });
+    });
     SMDB.select('videos', 'select=id,lesson_id,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
       '&status=eq.published&order=sort.asc&limit=300')
-      .then(function (rows) { videos = rows || []; })
-      .catch(function () { videos = []; })
-      .then(function () {
-        document.getElementById('units').innerHTML = planHTML();
-        document.getElementById('videos').innerHTML = videosHTML();
-        document.getElementById('exams').innerHTML = examsHTML();
-        document.getElementById('notes').innerHTML = notesHTML();
-        loadExams();
-        var cta = document.getElementById('subj-cta');
-        var first = document.getElementById('first-lesson');
-        var id = first ? first.getAttribute('data-id') : '';
-        if (id) {
-          document.getElementById('cta-btn').setAttribute('href',
-            'lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(id));
-          document.getElementById('cta-btn').textContent = SM.signedIn() ? 'أكمل من حيث توقفت' : 'ابدأ من أول درس';
-          cta.hidden = false;
-        }
-      });
+      .then(function (rows) { videos = rows || []; paint(); })
+      .catch(function () { videos = []; paint(); });
   }).catch(function () { fail('النت فصل أو الملف مش موجود. جرّب تحدّث الصفحة.'); });
 })();

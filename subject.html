@@ -32,7 +32,10 @@
 <main class="subj-body">
   <div class="wrap">
     <div id="locknote"></div>
-    <section id="pane-plan" class="pane"><div id="units"><div class="skeleton sk-line w60"></div><div class="skeleton sk-line w40" style="margin-top:10px"></div></div></section>
+    <section id="pane-plan" class="pane">
+      <label class="sr-only" for="lesson-q">ابحث في دروس المادة</label>
+      <input class="input search-input" id="lesson-q" type="search" placeholder="دوّر على درس في المادة…" autocomplete="off">
+      <div id="units"><div class="skeleton sk-line w60"></div><div class="skeleton sk-line w40" style="margin-top:10px"></div></div></section>
     <section id="pane-exams" class="pane" hidden><div id="exams"></div></section>
     <section id="pane-notes" class="pane" hidden><div id="notes"></div></section>
     <section id="pane-videos" class="pane" hidden><div id="videos"></div></section>
