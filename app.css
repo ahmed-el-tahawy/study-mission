@@ -12,7 +12,7 @@
 
 :root{
   /* ---- fixed ---- */
-  --bg:#000000;              /* أحمد طلب الخلفية سوداء في ٢٧ ديسمبر ٢٠٢٦ (كانت #080F1B) */
+  --bg:#080F1B;              /* أحمد طلب الخلفية سوداء في ٢٧ ديسمبر ٢٠٢٦ (كانت #080F1B) */
   --card:#101A2A;
   --text:#E8EDF5;
   --bg-2:#0d1626;
@@ -171,7 +171,7 @@ ul{padding-inline-start:18px}
    nav — neutral
    ========================================================================== */
 .nav{position:sticky;top:0;z-index:40;
-  background:linear-gradient(180deg, rgba(0,0,0,.94), rgba(0,0,0,.72));
+  background:linear-gradient(180deg, rgba(8,15,27,.94), rgba(8,15,27,.72));
   backdrop-filter:blur(10px)}
 .nav::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
   background:linear-gradient(90deg,transparent,rgba(232,237,245,.28),transparent);
@@ -220,7 +220,7 @@ ul{padding-inline-start:18px}
   .nav-links{display:none}
   .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
     position:fixed;bottom:0;left:0;right:0;z-index:45;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
-    background:linear-gradient(180deg, rgba(0,0,0,.72), rgba(0,0,0,.97));
+    background:linear-gradient(180deg, rgba(8,15,27,.72), rgba(8,15,27,.97));
     backdrop-filter:blur(12px)}
   .tabbar::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;
     background:linear-gradient(90deg,transparent,rgba(232,237,245,.26),transparent);
@@ -917,3 +917,102 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   margin-inline:7px;vertical-align:middle}
 @media(max-width:640px){ .lesson-meta .meta-full{display:none} }
 @media(min-width:641px){ .lesson-meta .meta-sm{display:none} }
+
+/* ==========================================================================
+   الألوان الرسمية (أمر التطوير بتاع أحمد، ٢٧ ديسمبر ٢٠٢٦ — قسم ١: نظام الألوان الرسمي)
+     الخلفية #080F1B · الكروت #101A2A · الحقول والأزرار #68151D · الوهج #A52B39
+     النص الأساسي #E8EDF5 · ممنوع أحمر فاتح كلون أساسي · ممنوع شاشة حمراء · ممنوع زحمة
+   القاعدة: العنابي قريب من الخلفية في الإضاءة، فاللي بيعرّف "قابل للضغط" هو الوهج
+   والحدود، مش لون التعبئة. النص فوق العنابي أبيض (١٢.٣:١).
+   ========================================================================== */
+:root{
+  --bg:#080F1B;
+  --bg-2:#0b1422;
+  --card:#101A2A;
+  --card-2:#13202f;
+  --text:#E8EDF5;
+  --text-bright:#F5F8FC;
+  --muted:rgba(232,237,245,.66);
+  --muted-2:rgba(232,237,245,.46);
+  --line:rgba(232,237,245,.10);
+  --line-2:rgba(232,237,245,.06);
+  --lift:rgba(232,237,245,.08);
+  --lift-2:rgba(232,237,245,.14);
+  --halo:rgba(232,237,245,.22);
+
+  /* التفاعل: عنابي بتوهج عنابي */
+  --go-1:#8A2533;
+  --go-2:#68151D;
+  --go-3:#4E0F16;
+  --go-ink:#FFFFFF;
+  --go-rgb:165,43,57;
+  --go-line:rgba(165,43,57,.55);
+  --glow-go:0 6px 18px -14px rgba(165,43,57,.70), 0 0 18px -10px rgba(165,43,57,.55);
+  --glow-go-hover:0 10px 26px -16px rgba(165,43,57,.80),
+                  0 0 30px -14px rgba(165,43,57,.65),
+                  0 0 58px -30px rgba(165,43,57,.50);
+  --accent-rgb:165,43,57;
+  --rim:rgba(165,43,57,.45);
+  --danger-text:#e8909a;
+}
+
+/* التنقل والتابات: النص أبيض، والوهج العنابي هو اللي بيقول "انت هنا" */
+.nav-links a:hover,.nav-more summary:hover,.crumbs a:hover,.note a:hover,.page-head .back:hover,
+.tabbar a:hover{color:var(--text-bright);text-shadow:0 0 16px rgba(165,43,57,.75)}
+.nav-links a:hover::after{background:linear-gradient(90deg,transparent,rgba(165,43,57,.9),transparent);
+  box-shadow:0 0 12px rgba(165,43,57,.7);opacity:.85}
+.nav-links a[aria-current="page"]{color:#fff;text-shadow:0 0 20px rgba(165,43,57,.95), 0 0 44px rgba(165,43,57,.55)}
+.nav-links a[aria-current="page"]::after{background:linear-gradient(90deg,transparent,rgba(196,69,84,1),transparent);
+  box-shadow:0 0 16px rgba(165,43,57,.9), 0 0 34px rgba(165,43,57,.5)}
+.note a{color:#fff;text-decoration:underline;text-decoration-color:rgba(165,43,57,.8);
+  text-underline-offset:3px}
+.tabbar a[aria-current="page"]{color:#fff;
+  background:linear-gradient(180deg,rgba(165,43,57,.34),rgba(104,21,29,.18));
+  box-shadow:inset 0 1px 0 rgba(196,69,84,.45), 0 0 26px -12px rgba(165,43,57,.95)}
+.subj-card:hover .subj-cta,.lesson-row:hover .row-cta{color:#fff}
+.lesson-row:hover .lesson-num{border-color:rgba(165,43,57,.75);color:#fff;background:rgba(104,21,29,.35)}
+.unit-head:hover .caret,.unit[open] .caret{stroke:#c24554}
+:focus-visible{outline-color:#c24554}
+.avatar:hover{border-color:rgba(165,43,57,.85);box-shadow:inset 0 1px 0 rgba(196,69,84,.3), 0 0 20px -8px rgba(165,43,57,.95)}
+
+/* الكروت: حدود خفيفة للمس، محايدة لغير المس */
+.card.hoverable{border-color:rgba(165,43,57,.20)}
+.card.hoverable:hover,.card.hoverable.is-hover{border-color:rgba(196,69,84,.55);
+  box-shadow:var(--shadow-hover), 0 0 44px -28px rgba(165,43,57,.95)}
+.card.hoverable:hover::after,.card.hoverable.is-hover::after{
+  background:linear-gradient(170deg, rgba(196,69,84,.42) 0%, rgba(232,237,245,.16) 26%,
+             rgba(232,237,245,.08) 58%, rgba(165,43,57,.36) 100%)}
+.lesson-row:hover{border-color:rgba(165,43,57,.55);box-shadow:0 0 34px -24px rgba(165,43,57,1)}
+.unit{border-color:rgba(165,43,57,.14)}
+.unit[open]{border-color:rgba(165,43,57,.34)}
+.unit-head:hover{background:rgba(104,21,29,.20)}
+
+/* الأزرار */
+.btn.secondary{color:#F2C6CC;
+  background:linear-gradient(180deg,rgba(19,32,47,.97),rgba(11,20,34,.97));
+  border:1px solid rgba(165,43,57,.50);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 6px 18px -18px rgba(165,43,57,.6)}
+.btn.secondary::before{background:radial-gradient(120% 90% at 50% 135%, rgba(165,43,57,.34), rgba(165,43,57,0) 62%)}
+.btn.secondary::after{background:linear-gradient(90deg,rgba(196,69,84,0),rgba(196,69,84,.45),rgba(196,69,84,0))}
+.btn.secondary:hover,.btn.secondary.is-hover{color:#fff;border-color:rgba(196,69,84,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 0 20px -12px rgba(165,43,57,.7)}
+.btn.ghost:hover,.btn.ghost.is-hover{color:#fff;background:rgba(104,21,29,.35);border-color:rgba(165,43,57,.45)}
+.btn.ghost:active,.btn.ghost.is-pressed{background:rgba(104,21,29,.5)}
+.btn.is-done{background:linear-gradient(180deg,#8A2533 0%,#68151D 55%,#4E0F16 100%);color:#fff}
+.btn.is-error,.btn.danger{color:#fff;border-color:rgba(232,144,154,.6);
+  background:linear-gradient(180deg,#8A2533 0%,#68151D 60%,#4E0F16 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 10px 26px -16px rgba(165,43,57,.9)}
+.btn.secondary.active,.btn.secondary[aria-pressed="true"]{color:#fff;
+  background:linear-gradient(180deg,var(--go-1),var(--go-2) 60%,var(--go-3));
+  border-color:rgba(196,69,84,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.2), var(--glow-go)}
+
+/* الأشرطة والأوسمة */
+.bar i{background:linear-gradient(90deg,var(--go-3),var(--go-1) 55%,#c24554);
+  box-shadow:0 0 12px -5px rgba(165,43,57,.9)}
+.pill.neutral{color:#E8EDF5;background:rgba(232,237,245,.05);border-color:var(--line)}
+.pill.live::before{background:#c24554;box-shadow:0 0 10px rgba(165,43,57,.95)}
+.eyebrow i{background:#c24554;box-shadow:0 0 12px rgba(165,43,57,.9)}
+.opt:hover{border-color:rgba(165,43,57,.55);background:rgba(104,21,29,.18)}
+.opt.is-right{border-color:rgba(165,43,57,.8);background:rgba(104,21,29,.30)}
+.opt.is-wrong{border-color:rgba(232,144,154,.45);background:rgba(232,144,154,.07)}
+.lock{border-color:rgba(165,43,57,.35);background:rgba(104,21,29,.10)}
