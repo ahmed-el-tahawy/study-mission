@@ -88,6 +88,13 @@
     if (!node) { $('tree').innerHTML = '<div class="empty">مفيش مواد.</div>'; return; }
     var out = '', total = 0;
     node.units.forEach(function (u, ui) {
+      /* الترتيب الحقيقي من الداتابيز لو موجود، وإلا ترتيب الملف */
+      u.lessons.sort(function (a, b) {
+        var da = dbOf(a.id), db = dbOf(b.id);
+        var sa = da && da.sort != null ? da.sort : 9999;
+        var sb = db && db.sort != null ? db.sort : 9999;
+        return sa - sb;
+      });
       total += u.lessons.length;
       out += '<div class="sec" style="margin-top:14px">' +
         '<div class="row-between" style="gap:8px"><b style="font-size:15px">' + esc(u.name) + '</b>' +
