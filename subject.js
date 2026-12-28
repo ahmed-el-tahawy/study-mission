@@ -73,15 +73,23 @@
       return '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +
         '<b>مفيش فيديوهات للمادة دي لسه</b><p>بنراجع الفيديوهات قبل ما تنزل، والدرس اللي ملهوش فيديو بيفضل مفتوح بأسئلته.</p></div>';
     }
-    var byLesson = {};
-    out.units.forEach(function (u) { u.lessons.forEach(function (l) { byLesson[l.id] = l.t; }); });
+    var byLesson = {}, byUnit = {};
+    out.units.forEach(function (u) {
+      byUnit[u.uid] = { name: u.name, first: u.lessons.length ? u.lessons[0].id : '' };
+      u.lessons.forEach(function (l) { byLesson[l.id] = l.t; });
+    });
     return '<div class="xlist">' + videos.map(function (v) {
       var mins = v.duration_s ? Math.round(v.duration_s / 60) : 0;
-      return '<a class="xrow" href="lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(v.lesson_id) + '">' +
-        '<span class="xthumb" aria-hidden="true">' + SM.icon('play') + '</span>' +
-        '<span class="xmain"><b>' + E(byLesson[v.lesson_id] || v.title_ar || 'درس') + '</b>' +
-          '<span class="tiny">' + E(v.title_ar || '') + (mins ? ' · ' + N(mins) + ' دقيقة' : '') + '</span></span>' +
-      '</a>';
+      var u = v.lesson_id ? null : byUnit[v.unit_id];
+      var href = v.lesson_id
+        ? 'lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(v.lesson_id)
+        : (u && u.first ? 'lesson.html?k=' + encodeURIComponent(key) + '&l=' + encodeURIComponent(u.first) : '');
+      var head = v.lesson_id ? (byLesson[v.lesson_id] || v.title_ar || 'درس') : (v.title_ar || (u ? u.name : 'فيديو الوحدة'));
+      var sub = v.lesson_id ? (v.title_ar || '') : ('فيديو الوحدة كاملة · ' + (u ? u.name : ''));
+      var inner = '<span class="xthumb" aria-hidden="true">' + SM.icon('play') + '</span>' +
+        '<span class="xmain"><b>' + E(head) + '</b>' +
+          '<span class="tiny">' + E(sub) + (mins ? ' · ' + N(mins) + ' دقيقة' : '') + '</span></span>';
+      return href ? '<a class="xrow" href="' + href + '">' + inner + '</a>' : '<div class="xrow">' + inner + '</div>';
     }).join('') + '</div>';
   }
 
@@ -200,7 +208,7 @@
       });
     });
     loadExams();
-    SMDB.cachedJSON('vsub:' + subj.id, 6, function () { return SMDB.select('videos', 'select=id,lesson_id,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
+    SMDB.cachedJSON('vsub:' + subj.id, 6, function () { return SMDB.select('videos', 'select=id,lesson_id,unit_id,kind,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
       '&status=eq.published&order=sort.asc&limit=300'); })
       .then(function (rows) { videos = rows || []; paint(); })
       .catch(function () { videos = []; paint(); });
