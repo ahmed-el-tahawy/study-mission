@@ -3,7 +3,7 @@
   'use strict';
   var N = SM.num, E = SM.esc;
   var quizId = new URLSearchParams(location.search).get('id') || '';
-  var quiz = null, idx = 0, answers = {}, started = 0, timer = null, left = 0;
+  var quiz = null, idx = 0, answers = {}, session = null, ends = 0, skew = 0, timer = null, left = 0;
 
   function render(html) { document.getElementById('ex-main').innerHTML = html; }
 
@@ -21,8 +21,8 @@
   }
 
   function tick() {
-    left--;
-    var m = Math.floor(Math.max(left, 0) / 60), s = Math.max(left, 0) % 60;
+    left = Math.max(0, Math.round((ends - (Date.now() + skew)) / 1000));
+    var m = Math.floor(left / 60), s = left % 60;
     document.getElementById('ex-timer').textContent =
       (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     if (left <= 0) { clearInterval(timer); submit(); }
@@ -69,12 +69,17 @@
     var arr = quiz.questions.map(function (q) {
       return { q: q.id, c: answers[q.id] === undefined ? null : answers[q.id] };
     });
-    var secs = Math.max(1, Math.round((Date.now() - started) / 1000));
-    SMDB.rpc('submit_attempt', { p_quiz: quiz.id, p_answers: arr, p_seconds: secs })
+    SMDB.rpc('submit_attempt', { p_quiz: quiz.id, p_answers: arr, p_session: session })
       .then(function (r) { result(r); })
       .catch(function (err) {
+        var m = String((err && err.message) || '');
+        var msg = m.indexOf('time_up') > -1 ? 'الوقت خلص قبل ما التسليم يوصل، فالمحاولة دي مش محسوبة.'
+          : m.indexOf('already_submitted') > -1 ? 'المحاولة دي اتسلمت خلاص.'
+          : m.indexOf('no_session') > -1 ? 'الجلسة مش موجودة — افتح الاختبار من جديد.'
+          : (m || 'جرّب تاني.');
         render('<div class="state error"><span class="ico">' + SM.icon('error') + '</span>' +
-          '<b>مقدرناش نسلّم الاختبار</b><p>' + E((err && err.message) || 'جرّب تاني.') + '</p></div>');
+          '<b>مقدرناش نسلّم الاختبار</b><p>' + E(msg) + '</p>' +
+          '<a class="btn" href="' + E(location.pathname + location.search) + '">افتح الاختبار تاني</a></div>');
       });
   }
 
@@ -110,11 +115,20 @@
   }
 
   function start() {
-    started = Date.now();
-    left = (quiz.duration || 0) * 60;
-    document.getElementById('ex-timer').hidden = !left;
-    if (left) { clearInterval(timer); timer = setInterval(tick, 1000); tick(); }
-    showQuestion();
+    clearInterval(timer);
+    render('<div class="state"><span class="ico">' + SM.icon('empty') + '</span><b>بنجهز الاختبار…</b></div>');
+    SMDB.rpc('start_attempt', { p_quiz: quiz.id }).then(function (s) {
+      session = s.session;
+      skew = (Date.parse(s.now) || Date.now()) - Date.now();
+      ends = Date.parse(s.expires_at);
+      left = Math.max(0, Math.round((ends - (Date.now() + skew)) / 1000));
+      document.getElementById('ex-timer').hidden = !left;
+      if (left) { timer = setInterval(tick, 1000); tick(); }
+      showQuestion();
+    }).catch(function () {
+      render('<div class="state error"><span class="ico">' + SM.icon('error') + '</span>' +
+        '<b>مقدرناش نبدأ الاختبار</b><p>حدّث الصفحة وجرّب تاني.</p></div>');
+    });
   }
 
   SMDB.rpc('quiz_for_student', { p_quiz: quizId }).then(function (q) {
