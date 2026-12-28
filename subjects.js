@@ -32,6 +32,7 @@
     return s.kind === 'specialty' && s.track === filter;
   }
 
+  var firstPaint = true;      /* أول رسم: المحتوى جاي جاهز من الـHTML، فمفيش داعي نلمسه */
   function render() {
     var subs = cat.subjects.filter(match);
     var host = document.getElementById('groups');
@@ -40,11 +41,14 @@
         '<b>مفيش مادة بالاسم ده</b><p>جرّب كلمة تانية أو ارجع للكل.</p></div>';
       return;
     }
-    host.innerHTML = filter === 'all'
+    var html = filter === 'all'
       ? group('مواد كل الطلاب', 'بتدرسها في أي مسار', subs.filter(function (s) { return s.kind === 'shared'; })) +
         group('مواد التخصص', 'بتتحدد حسب مسارك', subs.filter(function (s) { return s.kind === 'specialty'; })) +
         group('اللغة التانية', 'بتختار واحدة', subs.filter(function (s) { return s.kind === 'language'; }))
       : '<div class="sgrid">' + subs.map(card).join('') + '</div>';
+    if (firstPaint && host.innerHTML === html) { firstPaint = false; return; }
+    firstPaint = false;
+    host.innerHTML = html;
   }
 
   document.getElementById('caps').addEventListener('click', function (e) {

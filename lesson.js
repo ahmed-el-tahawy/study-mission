@@ -81,6 +81,9 @@
   }
 
   /* ---------- التشغيل ---------- */
+  /* الفيديوهات بتبدأ تتحمّل من أول لحظة، بالتوازي مع الكتالوج — مش بعد ما يخلصوا */
+  if (window.SMV && lid) SMV.render(document.getElementById('vids'), lid);
+
   Promise.all([SMDB.catalog(), SMDB.outline(key)]).then(function (both) {
     var cat = both[0], out = both[1], i;
     for (i = 0; i < cat.subjects.length; i++) if (cat.subjects[i].k === key) subj = cat.subjects[i];
@@ -103,7 +106,6 @@
     document.getElementById('built').textContent = 'المحتوى محدّث ' + SM.date(cat.built);
     document.getElementById('les-bar').style.width = Math.round(((at + 1) / flat.length) * 100) + '%';
 
-    if (window.SMV) SMV.render(document.getElementById('vids'), lid);
 
     var meta = [];
     if (parts.length) meta.push(E(parts[0]));
