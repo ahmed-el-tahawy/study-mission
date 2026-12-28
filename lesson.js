@@ -94,6 +94,8 @@
     if (flat[at].l.id !== lid) { fail('الدرس ده مش في المادة دي.'); return; }
 
     les = flat[at].l;
+    /* عناوين الفيديوهات جاية مع الاوتلاين الثابت: بنرسم فورًا من غير رحلة للداتابيز */
+    if (window.SMV && les.v && les.v.length) SMV.seed(document.getElementById('vids'), les.v);
     var prev = flat[at - 1], next = flat[at + 1];
 
     document.title = les.t + ' — ستادي ميشن';

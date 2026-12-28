@@ -134,7 +134,17 @@
       '</div>';
   }
 
-  function render(host, lessonId) {
+  var painted = '';           /* بصمة اللي مرسوم دلوقتي */
+  function sig(rows) {
+    return (rows || []).map(function (r) { return (r.title_ar || '') + '|' + (r.yt_video_id || '') + '|' + (r.kind || ''); }).join('#');
+  }
+
+  function render(host, lessonId, seed) {
+    if (seed && seed.length) {
+      var seeded = seed.map(function (a) { return { title_ar: a[0], yt_video_id: a[1], duration_s: a[2], kind: a[3] }; });
+      painted = sig(seeded);
+      paint(host, seeded);
+    }
     SMDB.cachedJSON('vles2:' + lessonId, 6, function () {
       return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,kind,teachers(name_ar)' +
         '&lesson_id=eq.' + encodeURIComponent(lessonId) +
@@ -142,12 +152,26 @@
     })
       .then(function (rows) {
         if (!rows || !rows.length) {
+          if (painted) return;
           host.innerHTML = '<div class="vempty">' + SM.icon('play') +
             '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
             '<p>الفيديوهات بتتضاف من الإدارة بعد مراجعتها. لحد ما تنزل، أسئلة الدرس تحت جاهزة تحلّها.</p>' +
             '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
           return;
         }
+        if (painted && sig(rows) === painted) return;
+        paint(host, rows);
+      })
+      .catch(function () {
+        if (painted) return;
+        host.innerHTML = '<div class="vempty">' + SM.icon('play') +
+          '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
+          '<p>أسئلة الدرس تحت جاهزة تحلّها لحد ما تنزل الفيديوهات.</p>' +
+          '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
+      });
+  }
+
+  function paint(host, rows) {
         var hasUnit = false;
         for (var ui = 0; ui < rows.length; ui++) if (rows[ui].kind === 'unit') hasUnit = true;
         host.innerHTML = '<div class="vhead"><h2 class="h2">فيديوهات الدرس</h2>' +
@@ -166,17 +190,18 @@
             row.querySelector('.vmount').scrollIntoView({ block: 'center', behavior: 'smooth' });
           });
         });
-      })
-      .catch(function () {
-        host.innerHTML = '<div class="vempty">' + SM.icon('play') +
-          '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
-          '<p>أسئلة الدرس تحت جاهزة تحلّها لحد ما تنزل الفيديوهات.</p>' +
-          '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
-      });
   }
 
   window.addEventListener('pagehide', stopCurrent);
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopCurrent(); });
 
-  window.SMV = { render: render, stop: stopCurrent, secs: secs };
+  /* بذرة من الملف الثابت — بترسم بس لو لسه مفيش حاجة مرسومة */
+  function seed(host, arr) {
+    if (painted || !arr || !arr.length) return;
+    var rows = arr.map(function (a) { return { title_ar: a[0], yt_video_id: a[1], duration_s: a[2], kind: a[3] }; });
+    painted = sig(rows);
+    paint(host, rows);
+  }
+
+  window.SMV = { render: render, seed: seed, stop: stopCurrent, secs: secs };
 })();
