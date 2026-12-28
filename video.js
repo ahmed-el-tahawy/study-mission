@@ -180,6 +180,7 @@
   }
 
   function paint(host, rows) {
+        painted = sig(rows);   /* عشان أي رندر أقدم ميطمسش اللي اترسم */
         var hasUnit = false;
         for (var ui = 0; ui < rows.length; ui++) if (rows[ui].kind === 'unit') hasUnit = true;
         host.innerHTML = '<div class="vhead"><h2 class="h2">فيديوهات الدرس</h2>' +
