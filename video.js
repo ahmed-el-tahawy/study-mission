@@ -123,6 +123,7 @@
       '<button class="vhit" type="button" aria-label="تشغيل: ' + E(v.title_ar) + '">' +
         '<span class="vico">' + SM.icon(done ? 'check' : 'play') + '</span>' +
         '<span class="vtext"><b>' + E(v.title_ar) + '</b>' +
+          (v.kind === 'unit' ? '<span class="vchip">فيديو الوحدة كاملة</span>' : '') +
           '<span class="vmeta">' + meta.map(function (m, k) { return (k ? '<i class="msep"></i>' : '') + m; }).join('') +
           '<i class="msep"></i><span class="vpct">' + (done ? 'اتشاهد' : (watched ? 'شاهدت ' + N(watched) + '٪' : 'لسه ما اتفرجتش')) + '</span></span>' +
         '</span>' +
@@ -134,8 +135,8 @@
   }
 
   function render(host, lessonId) {
-    SMDB.cachedJSON('vles:' + lessonId, 6, function () {
-      return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,teachers(name_ar)' +
+    SMDB.cachedJSON('vles2:' + lessonId, 6, function () {
+      return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,kind,teachers(name_ar)' +
         '&lesson_id=eq.' + encodeURIComponent(lessonId) +
         '&status=eq.published&embeddable=is.true&order=sort.asc');
     })
@@ -147,8 +148,14 @@
             '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
           return;
         }
+        var hasUnit = false;
+        for (var ui = 0; ui < rows.length; ui++) if (rows[ui].kind === 'unit') hasUnit = true;
         host.innerHTML = '<div class="vhead"><h2 class="h2">فيديوهات الدرس</h2>' +
           '<span class="vcount">' + N(rows.length) + (rows.length === 1 ? ' فيديو' : ' فيديو') + '</span></div>' +
+          (hasUnit
+            ? '<div class="vunit"><span class="vtag">فيديو الوحدة كاملة</span>' +
+              '<p>الدرس ده لسه ملوش فيديو بعنوانه. اللي تحت بيشرح <b>الوحدة كاملة</b>، مش الدرس لوحده.</p></div>'
+            : '') +
           '<div class="vlist">' + rows.map(rowHTML).join('') + '</div>';
 
         Array.prototype.forEach.call(host.querySelectorAll('.vrow'), function (row) {
