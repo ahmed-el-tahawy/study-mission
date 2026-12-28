@@ -296,13 +296,15 @@
     for (i = 0; i < cat.subjects.length; i++) if (cat.subjects[i].k === key) subj = cat.subjects[i];
     if (!subj || !out) { fail('المادة مش موجودة.'); return; }
 
-    out.units.forEach(function (u) { u.lessons.forEach(function (l) { flat.push({ l: l, unit: u.name }); }); });
+    out.units.forEach(function (u) { u.lessons.forEach(function (l) { flat.push({ l: l, unit: u.name, uid: u.uid }); }); });
     for (i = 0; i < flat.length; i++) if (flat[i].l.id === lid) at = i;
     if (flat[at].l.id !== lid) { fail('الدرس ده مش في المادة دي.'); return; }
 
     les = flat[at].l;
     /* عناوين الفيديوهات جاية مع الاوتلاين الثابت: بنرسم فورًا من غير رحلة للداتابيز */
     if (window.SMV && les.v && les.v.length) SMV.seed(document.getElementById('vids'), les.v);
+    /* فيديو الوحدة (kind=unit من غير درس) بيتعرض هنا لو الدرس نفسه ملوش فيديو */
+    if (window.SMV && !(les.v && les.v.length)) SMV.render(document.getElementById('vids'), lid, null, flat[at].uid);
     var prev = flat[at - 1], next = flat[at + 1];
 
     document.title = les.t + ' — ستادي ميشن';
