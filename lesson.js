@@ -144,7 +144,7 @@
       return;
     }
     host.innerHTML = '<div class="skeleton sk-line w60"></div>';
-    SMDB.lessonQuestions(subj.id, lid).then(function (res) {
+    SMDB.cachedJSON('qs:' + subj.id + ':' + lid, 24, function () { return SMDB.lessonQuestions(subj.id, lid); }).then(function (res) {
       var g = (res && res.groups && res.groups[0]) || null;
       if (!g || (!g.mcq.length && !g.essay.length)) {
         host.innerHTML = '<div class="state"><span class="ico">' + SM.icon('empty') + '</span>' +

@@ -24,11 +24,18 @@
 
   var uid = SMDB.me().id;
 
+  /* حالة تحميل واضحة بدل شاشة فاضية */
+  (function () {
+    var tc = document.getElementById('today-card');
+    if (tc) tc.innerHTML = '<div class="card" style="padding:16px"><div class="skeleton sk-line w60"></div>' +
+      '<div class="skeleton sk-line w40" style="margin-top:10px"></div></div>';
+  })();
+
   /* ---------- كارت المراجعة ---------- */
   (function () {
     var box = document.getElementById('review-card');
     if (!box) return;
-    SMDB.rpc('mistake_book', { p_subject: null }).then(function (rows) {
+    SMDB.cachedJSON('mb', 1, function () { return SMDB.rpc('mistake_book', { p_subject: null }); }).then(function (rows) {
       var last = {};
       (rows || []).forEach(function (r) {
         var t = r.finished_at ? Date.parse(r.finished_at) : 0;
@@ -57,9 +64,9 @@
 
   /* ---------- المهام + السلسلة ---------- */
   Promise.all([
-    SMDB.select('student_tasks', 'select=id,status,plan_task_id,completed_at&user_id=eq.' + uid + '&limit=500').catch(function () { return []; }),
-    SMDB.select('plan_tasks', 'select=id,lesson_id,scheduled_on,minutes,position&limit=1000').catch(function () { return []; }),
-    SMDB.select('lesson_completions', 'select=lesson_id,completed_at&user_id=eq.' + uid + '&limit=1000').catch(function () { return []; })
+    SMDB.cachedJSON('tasks:' + uid, 0.25, function () { return SMDB.select('student_tasks', 'select=id,status,plan_task_id,completed_at&user_id=eq.' + uid + '&limit=500'); }).catch(function () { return []; }),
+    SMDB.cachedJSON('ptasks', 1, function () { return SMDB.select('plan_tasks', 'select=id,lesson_id,scheduled_on,minutes,position&limit=1000'); }).catch(function () { return []; }),
+    SMDB.cachedJSON('done:' + uid, 0.25, function () { return SMDB.select('lesson_completions', 'select=lesson_id,completed_at&user_id=eq.' + uid + '&limit=1000'); }).catch(function () { return []; })
   ]).then(function (res) {
     var tasks = res[0] || [], pts = res[1] || [], done = res[2] || [];
     var ptMap = {};

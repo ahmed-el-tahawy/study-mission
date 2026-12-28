@@ -69,7 +69,20 @@
       function (e) { clearTimeout(t); throw e; });
   }
 
+  /* طلب واحد لكل مسار: لو الصفحة طلبت نفس الحاجة مرتين في نفس اللحظة، بنعمل طلب واحد */
+  var inflight = {};
   function request(path, opts) {
+    opts = opts || {};
+    if ((opts.method || 'GET') !== 'GET') return rawRequest(path, opts);
+    if (inflight[path]) return inflight[path];
+    var p = rawRequest(path, opts);
+    inflight[path] = p;
+    var clr = function () { delete inflight[path]; };
+    p.then(clr, clr);
+    return p;
+  }
+
+  function rawRequest(path, opts) {
     opts = opts || {};
     var headers = { apikey: KEY, 'Content-Type': 'application/json' };
     if (session && session.access_token && !opts.public) headers.Authorization = 'Bearer ' + session.access_token;
@@ -117,6 +130,28 @@
     }).catch(function (err) {
       if (hit) return hit.value;      /* offline: serve what we have */
       throw err;
+    });
+  }
+
+  /* محتوى شبه ثابت (فيديوهات، أسئلة، اختبارات): بنعرض المحفوظ فورًا وبنحدّث في الخلفية */
+  function cachedJSON(key, ttlHours, producer) {
+    var ck = CACHE_PREFIX + 'c:' + key;
+    var hit = null;
+    try { hit = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) { hit = null; }
+    var ttl = (ttlHours || 12) * 3600000;
+    var fresh = !!(hit && hit.at && (Date.now() - hit.at) < ttl);
+    function refresh() {
+      producer().then(function (v) {
+        try { localStorage.setItem(ck, JSON.stringify({ at: Date.now(), value: v })); } catch (e) {}
+      }).catch(function () {});
+    }
+    if (hit && hit.at) {
+      if (!fresh || (Date.now() - hit.at) > ttl / 2) refresh();
+      return Promise.resolve(hit.value);
+    }
+    return producer().then(function (v) {
+      try { localStorage.setItem(ck, JSON.stringify({ at: Date.now(), value: v })); } catch (e) {}
+      return v;
     });
   }
 
@@ -231,7 +266,7 @@
   }
 
   window.SMDB = {
-    request: request, select: select, rpc: rpc, catalog: catalog, outline: outline, fileJSON: fileJSON,
+    request: request, select: select, rpc: rpc, catalog: catalog, outline: outline, fileJSON: fileJSON, cachedJSON: cachedJSON,
     signIn: signIn, signUp: signUp, signOut: signOut, me: me, profile: profile,
     lessonQuestions: lessonQuestions,
     validPhone: validPhone, normPhone: normPhone, phoneEmail: phoneEmail

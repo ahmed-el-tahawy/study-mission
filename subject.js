@@ -100,7 +100,7 @@
   function loadExams() {
     var host = document.getElementById('exams-live');
     if (!host) return;
-    SMDB.rpc('quizzes_for_subject', { p_subject: subj.id })
+    SMDB.cachedJSON('qz:' + subj.id, 6, function () { return SMDB.rpc('quizzes_for_subject', { p_subject: subj.id }); })
       .then(function (rows) {
         rows = rows || [];
         if (!rows.length) {
@@ -161,7 +161,6 @@
       document.getElementById('videos').innerHTML = videosHTML();
       document.getElementById('exams').innerHTML = examsHTML();
       document.getElementById('notes').innerHTML = notesHTML();
-      loadExams();
       var cta = document.getElementById('subj-cta');
       var first = document.getElementById('first-lesson');
       var id = first ? first.getAttribute('data-id') : '';
@@ -173,7 +172,7 @@
       }
     }
     /* المنهج ميتعلّقش على طلب الفيديوهات: ٣.٥ ثانية وبيرسم باللي عنده */
-    setTimeout(paint, 3500);
+    setTimeout(paint, 900);
     setTimeout(function () {
       if (wantUnit !== null && wantUnit !== '') {
         var box = document.querySelectorAll('#units details.unit')[Number(wantUnit)];
@@ -200,8 +199,9 @@
         if (v) u.open = shown > 0;
       });
     });
-    SMDB.select('videos', 'select=id,lesson_id,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
-      '&status=eq.published&order=sort.asc&limit=300')
+    loadExams();
+    SMDB.cachedJSON('vsub:' + subj.id, 6, function () { return SMDB.select('videos', 'select=id,lesson_id,title_ar,yt_video_id,duration_s&subject_id=eq.' + subj.id +
+      '&status=eq.published&order=sort.asc&limit=300'); })
       .then(function (rows) { videos = rows || []; paint(); })
       .catch(function () { videos = []; paint(); });
   }).catch(function () { fail('النت فصل أو الملف مش موجود. جرّب تحدّث الصفحة.'); });

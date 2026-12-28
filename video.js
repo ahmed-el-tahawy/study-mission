@@ -134,9 +134,11 @@
   }
 
   function render(host, lessonId) {
-    SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,teachers(name_ar)' +
-      '&lesson_id=eq.' + encodeURIComponent(lessonId) +
-      '&status=eq.published&embeddable=is.true&order=sort.asc')
+    SMDB.cachedJSON('vles:' + lessonId, 6, function () {
+      return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,teachers(name_ar)' +
+        '&lesson_id=eq.' + encodeURIComponent(lessonId) +
+        '&status=eq.published&embeddable=is.true&order=sort.asc');
+    })
       .then(function (rows) {
         if (!rows || !rows.length) {
           host.innerHTML = '<div class="vempty">' + SM.icon('play') +
