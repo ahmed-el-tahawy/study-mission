@@ -139,39 +139,48 @@
     return (rows || []).map(function (r) { return (r.title_ar || '') + '|' + (r.yt_video_id || '') + '|' + (r.kind || ''); }).join('#');
   }
 
-  function render(host, lessonId, seed) {
+  function fetchRows(cacheKey, filter) {
+    return SMDB.cachedJSON(cacheKey, 6, function () {
+      return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,kind,teachers(name_ar)' +
+        '&' + filter + '&status=eq.published&embeddable=is.true&order=sort.asc');
+    });
+  }
+  function emptyBox(host) {
+    host.innerHTML = '<div class="vempty">' + SM.icon('play') +
+      '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
+      '<p>الفيديوهات بتتضاف من الإدارة بعد مراجعتها. لحد ما تنزل، أسئلة الدرس تحت جاهزة تحلّها.</p>' +
+      '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
+  }
+  /* الفيديوهات بتتجاب بالدرس؛ ولو الدرس ملوش فيديو بنجيب فيديو الوحدة (kind=unit من غير lesson_id) */
+  function render(host, lessonId, seed, unitId) {
     if (seed && seed.length) {
       var seeded = seed.map(function (a) { return { title_ar: a[0], yt_video_id: a[1], duration_s: a[2], kind: a[3] }; });
       painted = sig(seeded);
       paint(host, seeded);
     }
-    SMDB.cachedJSON('vles2:' + lessonId, 6, function () {
-      return SMDB.select('videos', 'select=id,title_ar,yt_video_id,duration_s,sort,kind,teachers(name_ar)' +
-        '&lesson_id=eq.' + encodeURIComponent(lessonId) +
-        '&status=eq.published&embeddable=is.true&order=sort.asc');
-    })
+    fetchRows('vles2:' + lessonId, 'lesson_id=eq.' + encodeURIComponent(lessonId))
       .then(function (rows) {
-        if (!rows || !rows.length) {
-          if (painted) return;
-          host.innerHTML = '<div class="vempty">' + SM.icon('play') +
-            '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
-            '<p>الفيديوهات بتتضاف من الإدارة بعد مراجعتها. لحد ما تنزل، أسئلة الدرس تحت جاهزة تحلّها.</p>' +
-            '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
+        if (rows && rows.length) {
+          if (painted && sig(rows) === painted) return;
+          paint(host, rows);
           return;
         }
-        if (painted && sig(rows) === painted) return;
-        paint(host, rows);
+        if (!unitId) { if (!painted) emptyBox(host); return; }
+        return fetchRows('vunit2:' + unitId, 'unit_id=eq.' + encodeURIComponent(unitId) + '&kind=eq.unit')
+          .then(function (ur) {
+            if (ur && ur.length) {
+              if (painted && sig(ur) === painted) return;
+              paint(host, ur);
+              return;
+            }
+            if (!painted) emptyBox(host);
+          });
       })
-      .catch(function () {
-        if (painted) return;
-        host.innerHTML = '<div class="vempty">' + SM.icon('play') +
-          '<b>فيديوهات الدرس ده لسه ما اترفعتش</b>' +
-          '<p>أسئلة الدرس تحت جاهزة تحلّها لحد ما تنزل الفيديوهات.</p>' +
-          '<a class="btn secondary sm" href="#qs">حل أسئلة الدرس</a></div>';
-      });
+      .catch(function () { if (!painted) emptyBox(host); });
   }
 
   function paint(host, rows) {
+        painted = sig(rows);   /* عشان أي رندر أقدم ميطمسش اللي اترسم */
         var hasUnit = false;
         for (var ui = 0; ui < rows.length; ui++) if (rows[ui].kind === 'unit') hasUnit = true;
         host.innerHTML = '<div class="vhead"><h2 class="h2">فيديوهات الدرس</h2>' +
@@ -303,7 +312,6 @@
     les = flat[at].l;
     /* عناوين الفيديوهات جاية مع الاوتلاين الثابت: بنرسم فورًا من غير رحلة للداتابيز */
     if (window.SMV && les.v && les.v.length) SMV.seed(document.getElementById('vids'), les.v);
-    /* فيديو الوحدة (kind=unit من غير درس) بيتعرض هنا لو الدرس نفسه ملوش فيديو */
     if (window.SMV && !(les.v && les.v.length)) SMV.render(document.getElementById('vids'), lid, null, flat[at].uid);
     var prev = flat[at - 1], next = flat[at + 1];
 
