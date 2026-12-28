@@ -99,8 +99,9 @@
         var ok = d.chosen === d.correct;
         var chosenTxt = d.chosen === null || d.chosen === undefined ? 'ماسخّنتش' : (q.options[d.chosen] || '');
         var correctTxt = q.options[d.correct] || '';
-        return '<div class="ex-rev' + (ok ? ' ok' : '') + '">' +
-          '<div class="ex-rev-q"><b>' + N(i + 1) + '.</b> ' + E(q.prompt) + '</div>' +
+        return '<div class="ex-rev' + (ok ? ' ok' : ' bad') + '">' +
+          '<div class="ex-rev-q"><span class="ex-tag ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'صح' : 'غلط') + '</span>' +
+          '<b>' + N(i + 1) + '.</b> ' + E(q.prompt) + '</div>' +
           (ok ? '<div class="ex-rev-a ok">إجابتك صح: ' + E(correctTxt) + '</div>'
               : '<div class="ex-rev-a">إجابتك: ' + E(chosenTxt) + '</div><div class="ex-rev-a ok">الصح: ' + E(correctTxt) + '</div>') +
         '</div>';

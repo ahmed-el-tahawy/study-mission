@@ -93,7 +93,7 @@
     document.getElementById('today-card').innerHTML =
       '<div class="card" style="padding:16px">' +
         '<div class="row-between"><b>مهام النهارده</b>' +
-          '<span class="tiny">' + N(doneToday) + ' من ' + N(todays.length) + '</span></div>' +
+          (todays.length ? '<span class="tiny">' + N(doneToday) + ' من ' + N(todays.length) + '</span>' : '') + '</div>' +
         '<div class="dash-bar"><span style="width:' + pct + '%"></span></div>' +
         (todays.length
           ? '<div class="task-list">' + todays.map(function (t) {
@@ -104,7 +104,7 @@
                 '<span class="task-main"><b>' + (pt.minutes ? N(pt.minutes) + ' دقيقة مذاكرة' : 'مهمة') + '</b>' +
                 '<span class="tiny">' + E(pt.scheduled_on || '') + '</span></span></button>';
             }).join('') + '</div>'
-          : '<p class="tiny" style="margin-top:10px">مفيش مهام مجدولة للنهارده. أول ما تنشر خطة مذاكرة هتلاقي مهامك هنا.</p>') +
+          : '<p class="small" style="margin-top:10px;color:var(--muted)">لسه مفيش خطة مذاكرة. حدّد موادك ووقت المذاكرة وهنجهزلك خطة يومية.</p>') +
       '</div>';
 
     /* ---------- التقدم ---------- */
