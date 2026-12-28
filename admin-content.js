@@ -169,6 +169,42 @@
     }
   });
 
+  /* ---------- طلبات الاشتراك ---------- */
+  function renderPayments() {
+    var box = document.getElementById('payments');
+    if (!box) return;
+    if (!S.admin) { box.innerHTML = ''; return; }
+    D.select('payment_requests', 'select=id,amount_egp,txn_ref,sender_phone,status,submitted_at&order=submitted_at.desc&limit=50')
+      .then(function (rows) {
+        rows = rows || [];
+        if (!rows.length) { box.innerHTML = '<div class="sec" style="margin-top:18px"><b style="font-size:15px">طلبات الاشتراك</b><div class="empty">مفيش طلبات لسه.</div></div>'; return; }
+        var st = { pending: 'مستني', approved: 'مقبول', rejected: 'مرفوض' };
+        box.innerHTML = '<div class="sec" style="margin-top:18px"><b style="font-size:15px">طلبات الاشتراك (' + rows.length + ')</b>' +
+          '<div class="stack" style="margin-top:8px">' + rows.map(function (r) {
+            return '<div class="list-row" style="padding:12px;display:block">' +
+              '<div class="row-between"><b style="font-size:14px">' + r.amount_egp + ' جنيه</b>' +
+              '<span class="pill ' + (r.status === 'pending' ? 'neutral' : '') + '">' + (st[r.status] || r.status) + '</span></div>' +
+              '<div class="tiny muted" style="margin-top:4px" dir="ltr">' + (r.sender_phone || '') + ' · ' + (r.txn_ref || '') + '</div>' +
+              (r.status === 'pending' ? '<div style="display:flex;gap:8px;margin-top:8px">' +
+                '<button class="btn sm" data-approve="' + r.id + '">موافقة</button>' +
+                '<button class="btn secondary sm" data-reject="' + r.id + '">رفض</button></div>' : '') +
+              '</div>';
+          }).join('') + '</div></div>';
+      }).catch(function (e) { box.innerHTML = '<div class="note error">' + E((e && e.message) || e) + '</div>'; });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.approve) {
+      D.rpc('approve_payment', { p_id: b.dataset.approve }).then(renderPayments)
+        .catch(function (e) { note('الموافقة ماحصلتش: ' + E((e && e.message) || e), 'error'); });
+    }
+    if (b.dataset.reject) {
+      D.rpc('reject_payment', { p_id: b.dataset.reject, p_reason: 'اترفض من الإدارة' }).then(renderPayments)
+        .catch(function (e) { note('الرفض ماحصلش: ' + E((e && e.message) || e), 'error'); });
+    }
+  });
+
   /* ---------- بدء ---------- */
   checkAdmin().then(loadTree).then(loadDbFacts).then(function () {
     if (!S.admin) {
@@ -177,6 +213,7 @@
     if (!SIGNED) note('سجّل دخولك من <a href="login.html?next=admin-content.html">صفحة الدخول</a> عشان أزرار التعديل تتفتح.');
     $('panel').hidden = false;
     render();
+    renderPayments();
   }).then(function(){ $('panel').hidden = false; }).catch(function (e) {
     $('gate').innerHTML = '<div class="lock"><b>مش قادر أقرأ المنهج</b><p>' + esc(e && e.message ? e.message : e) + '</p></div>';
   });
